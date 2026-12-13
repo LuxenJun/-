@@ -55,6 +55,18 @@ class ResetRequest(BaseModel):
 # ---------- 正式接口 ----------
 
 
+def _format_reminder(st: dict) -> str:
+    """本轮格式提醒（临时注入通道，不进 history）：当前已纳入值 + 末行必须重写标记行。"""
+    interest = st.get("interest") or {}
+    assessment = st["assessment"]["types"] if st["assessment"].get("done") else "未做"
+    return (
+        f"【本轮格式提醒】当前已纳入：专业={st.get('major') or 'null'}；"
+        f"兴趣=正向:{interest.get('positive') or 'null'}/负向:{interest.get('negative') or 'null'}；"
+        f"目标={st.get('target') or 'null'}；测评={assessment}。\n"
+        "本轮回复最后一行必须重新完整输出【已纳入】行，未变化项照抄，未知项写 null。"
+    )
+
+
 @app.post("/api/chat", response_model=ChatResponse)
 def chat(req: ChatRequest):
     if not req.session_id or len(req.session_id) > 64:
@@ -65,7 +77,10 @@ def chat(req: ChatRequest):
     sess = session.get_or_create(req.session_id)
     system = prompt.build_system(sess)
 
-    injected_note = sess.pop("pending_injection", None)
+    # 管理员指令（节点②复测裁决 1）：每轮临时注入格式提醒，与降级注入拼接，不进 history，零新增持久字段
+    reminder = _format_reminder(sess["state"])
+    pending = sess.pop("pending_injection", None)
+    injected_note = "\n\n".join([p for p in (pending, reminder) if p])
     try:
         reply, tools_used = deepseek.chat_with_tools(
             system, sess["history"], req.message, injected_note=injected_note)

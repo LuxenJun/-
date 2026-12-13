@@ -11,6 +11,25 @@ MAX_ROUNDS = 12  # 一问一答为 1 轮
 
 _MARKER_RE = re.compile(r"【已纳入】(.+)")
 
+# 兴趣复合值解析辅助（管理员指令 · 节点② P3 修复）
+_INTEREST_EMPTY = ("", "null", "无", "未做")
+
+
+def _clean_interest(s: str) -> str:
+    """剥掉前导冒号与「正向:」「负向:」前缀（含全角变体）。"""
+    s = s.strip().lstrip(":：").strip()
+    for pref in ("正向:", "正向：", "负向:", "负向："):
+        if s.startswith(pref):
+            return s[len(pref):].strip()
+    return s
+
+
+def _set_interest(state: dict, side: str, raw: str):
+    """空值（空串/null/无/未做）不入库，保留旧值。"""
+    val = _clean_interest(raw)
+    if val not in _INTEREST_EMPTY:
+        state["interest"][side] = val
+
 
 def _new_session() -> dict:
     return {
@@ -75,10 +94,18 @@ def parse_marker_into(session: dict, reply: str):
     lines = reply.rstrip().splitlines()
     if not lines:
         return reply, False
-    m = _MARKER_RE.search(lines[-1])
-    if not m:
+    # 管理员指令（节点②复测裁决 2）：回看最后 3 个非空行，命中【已纳入】即剥离该行（不论倒数第几行）
+    tail = [ln for ln in lines if ln.strip()][-3:]
+    marker_line = None
+    for ln in reversed(tail):
+        if _MARKER_RE.search(ln):
+            marker_line = ln
+            break
+    if marker_line is None:
         return reply, False
-    body = "\n".join(lines[:-1]).rstrip()
+    m = _MARKER_RE.search(marker_line)
+    idx = len(lines) - 1 - lines[::-1].index(marker_line)  # 最后一次出现的位置
+    body = "\n".join(lines[:idx] + lines[idx + 1:]).rstrip()  # 剥离该行，其余保留；末尾多余空行去掉
     state = session["state"]
     ok = False
     for pair in m.group(1).split("；"):
@@ -92,11 +119,15 @@ def parse_marker_into(session: dict, reply: str):
         if k == "专业":
             state["major"] = v
         elif k.startswith("兴趣"):
-            val = v.split(":", 1)[-1] if ":" in v else v
+            v = v.replace("／", "/")  # 全角斜杠归一（管理员指令）
             if "负" in k:
-                state["interest"]["negative"] = val
+                _set_interest(state, "negative", v)
+            elif "/负向" in v:
+                pos_raw, _, neg_raw = v.partition("/负向")
+                _set_interest(state, "positive", pos_raw)
+                _set_interest(state, "negative", neg_raw)
             else:
-                state["interest"]["positive"] = val
+                _set_interest(state, "positive", v)
         elif k == "目标":
             state["target"] = v
         elif k == "测评":
