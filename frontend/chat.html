@@ -1,0 +1,792 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>对话 · 职途罗盘</title>
+<style>
+:root{--ink:#1f2733;--sub:#5b6472;--line:#e4e8ee;--brand:#1a56db;--brand-ink:#123c9e;--bg:#f7f9fc;--card:#ffffff;--me:#eaf0fe}
+*{box-sizing:border-box;margin:0;padding:0}
+html{-webkit-text-size-adjust:100%}
+body{font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei","Segoe UI",sans-serif;color:var(--ink);background:var(--bg);line-height:1.65;overflow-x:hidden}
+a{color:var(--brand);text-decoration:none}
+#app{display:flex;flex-direction:column;height:100dvh}
+header{border-bottom:1px solid var(--line);background:#fff;flex:none}
+.nav{display:flex;align-items:center;justify-content:space-between;height:52px;max-width:860px;margin:0 auto;padding:0 16px}
+.logo{font-weight:700;font-size:16px}
+.logo .dot{color:var(--brand)}
+.nav .ops{display:flex;gap:4px}
+.nav a,.nav button{display:inline-flex;align-items:center;min-height:44px;padding:0 8px;font-size:13px;color:var(--sub);background:none;border:none;cursor:pointer;font-family:inherit}
+#statebar{flex:none;background:var(--bg);border-bottom:1px solid var(--line);font-size:13px;color:var(--sub)}
+#statebar .inner{max-width:860px;margin:0 auto;padding:8px 16px;display:flex;flex-wrap:wrap;gap:6px 18px}
+#statebar b{color:var(--brand-ink);font-weight:600}
+#statebar.hidden{display:none}
+#messages{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch}
+.list{max-width:860px;margin:0 auto;padding:18px 16px 24px;display:flex;flex-direction:column;gap:14px}
+.msg{display:flex}
+.msg.user{justify-content:flex-end}
+.bubble{max-width:86%;border-radius:14px;padding:12px 16px;font-size:15px;word-wrap:break-word;overflow-wrap:anywhere;white-space:pre-wrap}
+.msg.ai .bubble{background:#fff;border:1px solid var(--line);border-bottom-left-radius:4px}
+.msg.user .bubble{background:var(--me);border:1px solid #d5e0fa;border-bottom-right-radius:4px}
+.bubble.rich{white-space:normal}
+.bubble h2,.bubble h3{font-size:16px;margin:10px 0 6px}
+.bubble h2:first-child,.bubble h3:first-child{margin-top:0}
+.bubble p{margin:6px 0}
+.bubble ul,.bubble ol{margin:6px 0;padding-left:22px}
+.bubble li{margin:3px 0}
+.bubble table{border-collapse:collapse;margin:8px 0;font-size:13.5px;max-width:100%;display:block;overflow-x:auto}
+.bubble th,.bubble td{border:1px solid var(--line);padding:5px 10px;text-align:left;min-width:60px}
+.bubble th{background:var(--bg);font-weight:600}
+.bubble strong{font-weight:700}
+.bubble code{background:var(--bg);padding:1px 5px;border-radius:4px;font-size:13.5px}
+.cursor{display:inline-block;width:7px;height:15px;background:var(--brand);vertical-align:-2px;margin-left:2px;animation:blink 1s infinite;border-radius:1px}
+@keyframes blink{0%,60%,100%{opacity:0}30%{opacity:1}}
+/* 工具查询卡片（市面 agent 形态：图标 + 标题 + ✓终态常驻） */
+.toolcard{display:flex;align-items:center;gap:12px;align-self:flex-start;max-width:86%;background:#fff;border:1px solid var(--line);border-radius:12px;padding:10px 14px}
+.toolcard .tc-ic{flex:none;width:34px;height:34px;border-radius:9px;background:#eaf0fe;display:inline-flex;align-items:center;justify-content:center}
+.toolcard .tc-ic svg{width:18px;height:18px;color:var(--brand)}
+.toolcard .tc-body{flex:1;min-width:0}
+.toolcard .tc-title{font-size:12px;color:var(--sub)}
+.toolcard .tc-arg{font-size:14px;font-weight:600;color:var(--ink)}
+.toolcard .tc-state{flex:none;display:inline-flex;align-items:center;font-size:12.5px;color:var(--sub);gap:6px}
+.toolcard .tc-state .spin{width:12px;height:12px;border:2px solid #c6d2e4;border-top-color:var(--brand);border-radius:50%;animation:rot .8s linear infinite;flex:none}
+.toolcard.ok{border-color:#cbe5c9;background:#f5fbf5}
+.toolcard.ok .tc-ic{background:#e6f4e6}
+.toolcard.ok .tc-ic svg{color:#2a7a2a}
+.toolcard .tc-ok{color:#2a7a2a;font-weight:600}
+@keyframes rot{to{transform:rotate(360deg)}}
+/* HITL 浮层卡（v1.7 · Trae 形态）：悬浮输入区上方，选项行 + 自定义回答 + 跳过/提交 */
+#hitl-layer{display:none;position:fixed;left:0;right:0;bottom:0;z-index:50;padding:10px 16px calc(10px + env(safe-area-inset-bottom));background:var(--bg)}
+#hitl-layer.show{display:block}
+.hp-panel{max-width:860px;margin:0 auto;background:#fff;border:1px solid var(--line);border-radius:14px;box-shadow:0 12px 32px rgba(15,23,42,.22);overflow:hidden;animation:hpIn .18s ease-out}
+@keyframes hpIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+.hp-head{padding:10px 16px 2px;font-size:14px;font-weight:600;color:var(--ink);line-height:1.45}
+.hp-sub{padding:0 16px 8px;font-size:12px;color:var(--sub)}
+.hp-sep{height:1px;background:var(--line)}
+.hp-opts{padding:6px 8px;display:flex;flex-direction:column;gap:2px;max-height:44dvh;overflow-y:auto}
+.hp-row{display:flex;align-items:center;gap:10px;width:100%;min-height:40px;background:none;border:none;border-radius:8px;padding:4px 10px;text-align:left;cursor:pointer;font-family:inherit}
+.hp-row:hover{background:var(--bg)}
+.hp-row.selected{background:#eaf0fe;outline:2px solid var(--brand);outline-offset:-2px}
+.hp-no{flex:none;width:22px;height:22px;border-radius:6px;background:var(--bg);border:1px solid var(--line);color:var(--sub);font-size:12.5px;font-weight:600;display:inline-flex;align-items:center;justify-content:center}
+.hp-row.selected .hp-no{background:var(--brand);border-color:var(--brand);color:#fff}
+.hp-name{flex:none;font-size:14px;font-weight:600;color:var(--ink)}
+.hp-desc{flex:1;min-width:0;font-size:12.5px;color:var(--sub);text-align:right}
+.hp-other{display:flex;align-items:center;gap:10px;border-radius:8px;padding:4px 10px;min-height:40px;cursor:text}
+.hp-other.selected{background:#eaf0fe;outline:2px solid var(--brand);outline-offset:-2px}
+.hp-other input{flex:1;min-width:0;border:none;background:none;font-size:14px;font-family:inherit;color:var(--ink);outline:none}
+.hp-other input::placeholder{color:#9aa5b5}
+.hp-count{flex:none;font-size:12px;color:var(--sub);font-variant-numeric:tabular-nums}
+.hp-actions{display:flex;justify-content:flex-end;align-items:center;gap:8px;padding:4px 14px 10px}
+.hp-skip{min-height:34px;padding:0 16px;border:none;border-radius:8px;background:var(--bg);color:var(--sub);font-size:13.5px;cursor:pointer;font-family:inherit}
+.hp-submit{min-height:34px;min-width:68px;padding:0 16px;border:none;border-radius:8px;background:var(--brand);color:#fff;font-size:13.5px;font-weight:600;cursor:pointer;font-family:inherit}
+.hp-submit:disabled{background:#a8bce8;cursor:not-allowed}
+/* v1.10 测评答题卡：每题题干 + 四选一，密集布局 */
+.qz-box{gap:2px;padding:6px 10px;max-height:56dvh;overflow-y:auto}
+.qz-item{padding:4px 2px}
+.qz-text{font-size:13.5px;color:var(--ink);font-weight:600;line-height:1.4}
+.qz-opts{display:flex;gap:6px;margin-top:4px;flex-wrap:wrap}
+.qz-opt{flex:1;min-width:96px;min-height:38px;border:1px solid var(--line);border-radius:8px;background:var(--bg);font-size:12.5px;color:var(--sub);cursor:pointer;font-family:inherit;padding:0 8px}
+.qz-opt.selected{border-color:var(--brand);background:#eaf0fe;color:var(--brand-ink);font-weight:600}
+#errorbox{display:none;flex:none;max-width:860px;margin:0 auto;padding:10px 16px 0;font-size:13.5px;color:#b42318;width:100%}
+#errorbox .inner{background:#fdecea;border:1px solid #f5c6c0;border-radius:8px;padding:10px 14px}
+/* v1.16 顶部轻提示 */
+#toptoast{display:none;position:fixed;top:12px;left:50%;transform:translateX(-50%);z-index:90;max-width:92%;background:#1f2733;color:#fff;font-size:13.5px;padding:10px 18px;border-radius:10px;box-shadow:0 6px 20px rgba(0,0,0,.25);line-height:1.5}
+#toptoast.show{display:block;animation:toastIn .2s ease-out}
+@keyframes toastIn{from{opacity:0;transform:translate(-50%,-6px)}to{opacity:1;transform:translate(-50%,0)}}
+#inputbar{flex:none;border-top:1px solid var(--line);background:#fff;padding:8px 16px calc(10px + env(safe-area-inset-bottom))}
+.inrow{display:flex;gap:10px;max-width:860px;margin:0 auto}
+#msg-input{flex:1;border:1px solid var(--line);border-radius:10px;padding:12px 14px;font-size:15px;font-family:inherit;min-height:46px;background:#fff;color:var(--ink);resize:none;max-height:120px}
+#msg-input:focus{outline:2px solid var(--brand);outline-offset:-1px}
+#send{min-width:64px;min-height:46px;border:none;border-radius:10px;background:var(--brand);color:#fff;font-size:15px;font-weight:600;cursor:pointer;font-family:inherit}
+#send:disabled{background:#a8bce8;cursor:not-allowed}
+#send.stop{background:#e5484d;min-width:76px}
+.msg.user{flex-wrap:wrap;justify-content:flex-end}
+.msg.user .rbtn{flex:none;margin-top:2px;border:none;background:none;color:#9aa5b5;font-size:12px;min-height:32px;padding:0 6px;cursor:pointer;font-family:inherit}
+.msg.user .rbtn:hover{color:var(--brand)}
+.hint{max-width:860px;margin:6px auto 0;font-size:12px;color:var(--sub);text-align:center}
+@media (max-width:600px){
+  body{font-size:14px}
+  .bubble{font-size:14px;max-width:92%}
+  .nav{padding:0 12px}
+}
+</style>
+</head>
+<body>
+<div id="app">
+  <header>
+    <div class="nav">
+      <a class="logo" href="index.html">职途罗盘<span class="dot">·</span></a>
+      <div class="ops">
+        <a href="about.html">数据与边界</a>
+        <button id="reset" type="button">重新开始</button>
+      </div>
+    </div>
+  </header>
+
+  <div id="statebar" class="hidden">
+    <div class="inner" id="statebar-inner"></div>
+  </div>
+
+  <div id="toptoast"></div>
+
+  <div id="messages"><div class="list" id="list"></div></div>
+  <div id="errorbox"><div class="inner" id="errorbox-inner">服务暂时不可用，请重试</div></div>
+
+  <div id="inputbar">
+    <div class="inrow">
+      <textarea id="msg-input" rows="1" placeholder="例如：我是软件工程大二，不知道以后能做什么（Enter 发送）"></textarea>
+      <button id="send" type="button">发送</button>
+    </div>
+    <p class="hint">结论均来自三库真实数据；每一步都可以跳过。方向参考，非心理测评。</p>
+  </div>
+</div>
+
+<script>
+(function () {
+  "use strict";
+  var list = document.getElementById("list");
+  var input = document.getElementById("msg-input");
+  var send = document.getElementById("send");
+  var busy = false;
+  var MARK = "【已纳入】";
+
+  function sid() {
+    var s = localStorage.getItem("compass_session");
+    if (!s) {
+      if (window.crypto && crypto.randomUUID) { s = crypto.randomUUID(); }
+      else { s = "id-" + Date.now() + "-" + Math.random().toString(36).slice(2, 10); }
+      localStorage.setItem("compass_session", s);
+    }
+    return s;
+  }
+
+  function esc(t) {
+    return t.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
+           .replace(/"/g, "&quot;").replace(/'/g, "&#39;");
+  }
+
+  /* 轻量 markdown（同 v1，输入已全部转义） */
+  function md(raw) {
+    var src = esc(raw);
+    var lines = src.split(/\r?\n/);
+    var out = [], i = 0, para = [];
+    function flush() { if (para.length) { out.push("<p>" + para.join("<br>") + "</p>"); para = []; } }
+    function inline(s) {
+      return s.replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>").replace(/`([^`]+)`/g, "<code>$1</code>");
+    }
+    function isTableSep(l) { return /^\s*\|?[\s:|-]+\|[\s:|-]*$/.test(l) && l.indexOf("-") >= 0; }
+    while (i < lines.length) {
+      var l = lines[i];
+      if (/^\s*$/.test(l)) { flush(); i++; continue; }
+      if (/^###\s+/.test(l)) { flush(); out.push("<h3>" + inline(l.replace(/^###\s+/, "")) + "</h3>"); i++; continue; }
+      if (/^##\s+/.test(l)) { flush(); out.push("<h2>" + inline(l.replace(/^##\s+/, "")) + "</h2>"); i++; continue; }
+      if (/^#\s+/.test(l)) { flush(); out.push("<h2>" + inline(l.replace(/^#\s+/, "")) + "</h2>"); i++; continue; }
+      if (l.charAt(0) === "|") {
+        flush();
+        var rows = [];
+        while (i < lines.length && lines[i].charAt(0) === "|") { rows.push(lines[i]); i++; }
+        if (rows.length >= 2 && isTableSep(rows[1])) {
+          var html = "<table>";
+          var head = rows[0].split("|").map(function (c) { return c.trim(); });
+          if (head[0] === "") head.shift(); if (head[head.length - 1] === "") head.pop();
+          html += "<tr>" + head.map(function (c) { return "<th>" + inline(c) + "</th>"; }).join("") + "</tr>";
+          for (var r = 2; r < rows.length; r++) {
+            var cells = rows[r].split("|").map(function (c) { return c.trim(); });
+            if (cells[0] === "") cells.shift(); if (cells[cells.length - 1] === "") cells.pop();
+            html += "<tr>" + cells.map(function (c) { return "<td>" + inline(c) + "</td>"; }).join("") + "</tr>";
+          }
+          out.push(html + "</table>");
+        } else { for (var k = 0; k < rows.length; k++) { para.push(inline(rows[k])); } }
+        continue;
+      }
+      if (/^\s*[-*]\s+/.test(l)) {
+        flush();
+        var items = [];
+        while (i < lines.length && /^\s*[-*]\s+/.test(lines[i])) { items.push("<li>" + inline(lines[i].replace(/^\s*[-*]\s+/, "")) + "</li>"); i++; }
+        out.push("<ul>" + items.join("") + "</ul>"); continue;
+      }
+      if (/^\s*\d+\.\s+/.test(l)) {
+        flush();
+        var ol = [];
+        while (i < lines.length && /^\s*\d+\.\s+/.test(lines[i])) { ol.push("<li>" + inline(lines[i].replace(/^\s*\d+\.\s+/, "")) + "</li>"); i++; }
+        out.push("<ol>" + ol.join("") + "</ol>"); continue;
+      }
+      para.push(inline(l)); i++;
+    }
+    flush();
+    return out.join("") || "<p></p>";
+  }
+
+  /* 标记行实时截断（管理员 D1 约束 2）：检测到【已纳入】立即停渲染该行及之后内容 */
+  function cutAtMarker(buf) {
+    var i = buf.indexOf(MARK);
+    if (i < 0) return buf;
+    return buf.slice(0, i).replace(/\s+$/, "");
+  }
+
+  var messagesEl = document.getElementById("messages");
+  function toBottom() { messagesEl.scrollTop = messagesEl.scrollHeight; }
+
+  var userCount = 0;
+  function addMsg(role, text) {
+    var div = document.createElement("div");
+    div.className = "msg " + role;
+    var b = document.createElement("div");
+    b.className = "bubble";
+    b.innerHTML = role === "ai" ? md(text) : esc(text).replace(/\r?\n/g, "<br>");
+    div.appendChild(b);
+    if (role === "user") {
+      var idx = userCount++;
+      div.setAttribute("data-idx", String(idx));
+      var rb = document.createElement("button");
+      rb.type = "button";
+      rb.className = "rbtn";
+      rb.textContent = "↩ 回退";
+      rb.title = "回退到这条消息之前重新提问";
+      rb.addEventListener("click", function () { doRewind(idx); });
+      div.appendChild(rb);
+    }
+    list.appendChild(div);
+    toBottom();
+    return b;
+  }
+
+  function doRewind(idx) {
+    if (busy) { showToast("正在生成回复，请先点「■ 停止」再回退"); return; }
+    var target = list.querySelector('.msg.user[data-idx="' + idx + '"]');
+    var rb = target ? target.querySelector(".rbtn") : null;
+    if (rb) { rb.textContent = "回退中…"; rb.disabled = true; }
+
+    function restoreBtn() { if (rb) { rb.textContent = "↩ 回退"; rb.disabled = false; } }
+    function dropDom() {
+      if (target) {
+        var all = Array.prototype.slice.call(list.children);
+        var start = all.indexOf(target);
+        for (var k = all.length - 1; k >= start; k--) all[k].remove();
+      }
+      userCount = idx;
+      var layer = document.getElementById("hitl-layer");
+      if (layer) layer.remove();
+      messagesEl.style.paddingBottom = "";
+      document.getElementById("inputbar").style.display = "";
+    }
+
+    fetch("/api/rewind", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ session_id: sid(), to_index: idx })
+    }).then(function (r) { return r.json(); }).then(function (d) {
+      if (d.ok) {
+        dropDom();
+        input.value = d.user_text || "";
+        refreshState();
+        input.focus();
+        showToast("已回退：这条及之后的消息已移除，原文已填回输入框");
+      } else {
+        // 会话与后端不同步（服务重启过）：本地照删、照预填，不让点击落空，并明确告知
+        dropDom();
+        input.value = "";
+        showToast("服务重启过，会话已重置：这边的历史已清掉到这条之前，建议点「重新开始」开新会话");
+      }
+    }).catch(function () {
+      restoreBtn();
+      showToast("网络异常，回退失败，请重试");
+    });
+  }
+
+  /* 工具查询卡片（市面 agent 形态）：运行中转圈 → 下一 delta 到来转 ✓ 终态常驻 */
+  var toolCard = null;
+  var ICON_SEARCH = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"></circle><path d="M16.5 16.5 L21 21"></path></svg>';
+  function showToolCard(tool, arg) {
+    finishToolCard();
+    toolCard = document.createElement("div");
+    toolCard.className = "toolcard";
+    toolCard.innerHTML =
+      '<span class="tc-ic">' + ICON_SEARCH + '</span>' +
+      '<span class="tc-body"><span class="tc-title">查询知识库 · ' + esc(String(tool)) +
+      '</span><span class="tc-arg">' + esc(String(arg)) + '</span></span>' +
+      '<span class="tc-state"><span class="spin"></span>正在查询</span>';
+    list.appendChild(toolCard);
+    toBottom();
+  }
+  function finishToolCard() {
+    if (!toolCard) return;
+    toolCard.classList.add("ok");
+    toolCard.querySelector(".tc-state").innerHTML = '<span class="tc-ok">✓ 已查询</span>';
+    toolCard = null;
+  }
+
+  /* HITL 浮层卡（v1.7 · Trae 形态）：选项行 + 「其他」自定义输入 + 跳过/提交；提交后消失 */
+  function showHitlCard(payload) {
+    var old = document.getElementById("hitl-layer");
+    if (old) old.remove();
+    var inputbar = document.getElementById("inputbar");
+
+    var layer = document.createElement("div");
+    layer.id = "hitl-layer";
+    var panel = document.createElement("div");
+    panel.className = "hp-panel";
+
+    var head = document.createElement("div");
+    head.className = "hp-head";
+    head.textContent = (payload.kind === "question")
+      ? (payload.question || "请选择")
+      : ((payload.title || "请选择") + "（系统检测到多个匹配，请确认）");
+    panel.appendChild(head);
+    var sub = document.createElement("div");
+    sub.className = "hp-sub";
+    sub.textContent = (payload.kind === "question")
+      ? (payload.multi ? "可多选：点选多个选项；选「其他」可以自己写；也可以跳过。" : "点击一个选项，或选「其他」自己写；也可以跳过。")
+      : "查询「" + (payload.query || "") + "」命中多个，点击选择或自定义。";
+    panel.appendChild(sub);
+    var sep = document.createElement("div");
+    sep.className = "hp-sep";
+    panel.appendChild(sep);
+
+    var opts = document.createElement("div");
+    opts.className = "hp-opts";
+    var rows = [];
+    var selected = -1;          // 单选模式：-1 未选；-2 其他；>=0 选项序号
+    var multiSel = [];          // v1.14 多选模式：已选选项序号数组
+    var customInput = null;
+    var kind = payload.kind || "choice";
+    var MULTI = !!payload.multi;   // v1.14：多选卡（模型声明 multi=true）
+
+    function customText() { return customInput ? customInput.value.trim() : ""; }
+
+    function refresh() {
+      if (MULTI) {
+        rows.forEach(function (r, k) { r.classList.toggle("selected", multiSel.indexOf(k) >= 0); });
+        if (otherRow) otherRow.classList.toggle("selected", customText().length > 0);
+        var hasAny = multiSel.length > 0 || customText().length > 0;
+        submit.disabled = !hasAny;
+      } else {
+        rows.forEach(function (r, k) { r.classList.toggle("selected", selected === k); });
+        if (otherRow) otherRow.classList.toggle("selected", selected === -2);
+        submit.disabled = selected === -1 || (selected === -2 && !customText());
+      }
+    }
+
+    (payload.options || []).forEach(function (opt, i) {
+      var row = document.createElement("button");
+      row.type = "button";
+      row.className = "hp-row";
+      var label = opt.label || opt.name || opt.key || "";
+      var desc = opt.description || (opt.jd_count !== undefined && opt.jd_count !== null
+        ? opt.jd_count.toLocaleString("en-US") + " 条" : "");
+      row.innerHTML = '<span class="hp-no">' + (i + 1) + '</span>' +
+        '<span class="hp-name">' + esc(String(label)) + '</span>' +
+        (desc ? '<span class="hp-desc">' + esc(String(desc)) + '</span>' : '');
+      row.addEventListener("click", function () {
+        if (MULTI) {
+          // v1.14 多选：点击切换选中/取消
+          var at = multiSel.indexOf(i);
+          if (at >= 0) { multiSel.splice(at, 1); }
+          else { multiSel.push(i); }
+        } else {
+          selected = i;
+        }
+        refresh();
+      });
+      rows.push(row);
+      opts.appendChild(row);
+    });
+
+    var otherRow = document.createElement("div");
+    otherRow.className = "hp-other";
+    otherRow.innerHTML = '<span class="hp-no">✎</span>';
+    customInput = document.createElement("input");
+    customInput.type = "text";
+    customInput.maxLength = 500;
+    customInput.placeholder = payload.input_hint || "其他，自定义回答";
+    var count = document.createElement("span");
+    count.className = "hp-count";
+    count.textContent = "0/500";
+    customInput.addEventListener("focus", function () { if (!MULTI) { selected = -2; } refresh(); });
+    customInput.addEventListener("input", function () {
+      count.textContent = customInput.value.length + "/500";
+      if (!MULTI && selected !== -2) { selected = -2; }
+      refresh();
+    });
+    otherRow.appendChild(customInput);
+    otherRow.appendChild(count);
+    opts.appendChild(otherRow);
+    panel.appendChild(opts);
+
+    var actions = document.createElement("div");
+    actions.className = "hp-actions";
+    var skip = document.createElement("button");
+    skip.type = "button";
+    skip.className = "hp-skip";
+    skip.textContent = "跳过";
+    var submit = document.createElement("button");
+    submit.type = "button";
+    submit.className = "hp-submit";
+    submit.textContent = "提交";
+    submit.disabled = true;
+
+    function close(sendWhat) {
+      layer.remove();
+      messagesEl.style.paddingBottom = "";
+      inputbar.style.display = "";
+      if (sendWhat) sendText(sendWhat);
+    }
+    submit.addEventListener("click", function () {
+      if (MULTI) {
+        // v1.14 多选提交：选中项 + 自定义文本合并为一条消息
+        var parts = multiSel.slice().sort(function (a, b) { return a - b; }).map(function (i) {
+          var o = payload.options[i];
+          return (i + 1) + " " + (o.label || o.name || o.key || "");
+        });
+        var extra = customText();
+        var msg = "我选择：" + (parts.length ? parts.join("、") : "") +
+          (parts.length && extra ? "；另外补充：" : "") + (extra || "");
+        if (!parts.length && !extra) return;
+        close(msg);
+      } else if (selected === -2) {
+        var v = customText();
+        if (!v) return;
+        close(v);
+      } else if (selected >= 0) {
+        var opt = payload.options[selected];
+        var label = opt.label || opt.name || opt.key || "";
+        close("我选择：" + (selected + 1) + " " + label);
+      }
+    });
+    skip.addEventListener("click", function () { close("跳过这个选择"); });
+    actions.appendChild(skip);
+    actions.appendChild(submit);
+    panel.appendChild(actions);
+    layer.appendChild(panel);
+
+    document.getElementById("inputbar").style.display = "none";  // v1.8：选择卡覆盖输入区
+    document.getElementById("app").appendChild(layer);
+    layer.classList.add("show");
+    // v1.9：对话区让位，保证智能体最后一段输出不被卡片遮挡
+    messagesEl.style.paddingBottom = (layer.offsetHeight + 20) + "px";
+    toBottom();
+  }
+
+  var toastTimer = null;
+  function showToast(text, ms) {
+    var el = document.getElementById("toptoast");
+    el.textContent = text;
+    el.classList.add("show");
+    if (toastTimer) clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { el.classList.remove("show"); }, ms || 2600);
+  }
+
+  function showError(on) {
+    document.getElementById("errorbox").style.display = on ? "block" : "none";
+  }
+
+  /* v1.10 测评答题卡：一组 6 题四选一，全部作答后才可提交；可随时终止（未满组作废由模型计分规则处理） */
+  var QUIZ_CHOICES = ["① 完全不想做", "② 不太想", "③ 比较想", "④ 很想做"];
+  function showQuizCard(payload) {
+    var old = document.getElementById("hitl-layer");
+    if (old) old.remove();
+    var inputbar = document.getElementById("inputbar");
+    var layer = document.createElement("div");
+    layer.id = "hitl-layer";
+    var panel = document.createElement("div");
+    panel.className = "hp-panel";
+    var head = document.createElement("div");
+    head.className = "hp-head";
+    head.textContent = "兴趣测评 · 第 " + (payload.round_no || 1) + " 组（共 6 题）";
+    panel.appendChild(head);
+    var sub = document.createElement("div");
+    sub.className = "hp-sub";
+    sub.textContent = "答满 12 题出初步结果，答得越多结果越准；不想答了可以随时终止。这测的是你愿不愿意做，不是能力。";
+    panel.appendChild(sub);
+    var sep = document.createElement("div");
+    sep.className = "hp-sep";
+    panel.appendChild(sep);
+    var box = document.createElement("div");
+    box.className = "hp-opts qz-box";
+    var items = payload.items || [];
+    var answers = [];
+    var submit = null;
+    items.forEach(function (it, i) {
+      var q = document.createElement("div");
+      q.className = "qz-item";
+      var t = document.createElement("div");
+      t.className = "qz-text";
+      t.textContent = (i + 1) + ". " + String(it);
+      q.appendChild(t);
+      var row = document.createElement("div");
+      row.className = "qz-opts";
+      QUIZ_CHOICES.forEach(function (label, v) {
+        var b = document.createElement("button");
+        b.type = "button";
+        b.className = "qz-opt";
+        b.textContent = label;
+        b.addEventListener("click", function () {
+          answers[i] = v + 1;
+          Array.prototype.forEach.call(row.querySelectorAll(".qz-opt"), function (x, k) {
+            x.classList.toggle("selected", k === v);
+          });
+          if (submit) submit.disabled = !items.every(function (_, k) { return answers[k]; });
+        });
+        row.appendChild(b);
+      });
+      q.appendChild(row);
+      box.appendChild(q);
+    });
+    panel.appendChild(box);
+    var actions = document.createElement("div");
+    actions.className = "hp-actions";
+    var stop = document.createElement("button");
+    stop.type = "button";
+    stop.className = "hp-skip";
+    stop.textContent = "终止测评，出结果";
+    submit = document.createElement("button");
+    submit.type = "button";
+    submit.className = "hp-submit";
+    submit.textContent = "提交本组作答";
+    submit.disabled = true;
+    function closeQuiz(sendWhat) {
+      layer.remove();
+      messagesEl.style.paddingBottom = "";
+      inputbar.style.display = "";
+      if (sendWhat) sendText(sendWhat);
+    }
+    submit.addEventListener("click", function () {
+      if (items.some(function (_, k) { return !answers[k]; })) return;
+      var s = answers.map(function (a, k) { return (k + 1) + "①②③④"[a - 1]; }).join(" ");
+      closeQuiz("测评第" + (payload.round_no || 1) + "组作答：" + s);
+    });
+    stop.addEventListener("click", function () {
+      closeQuiz("终止测评，直接出结果（按已答满的组算）");
+    });
+    actions.appendChild(stop);
+    actions.appendChild(submit);
+    panel.appendChild(actions);
+    layer.appendChild(panel);
+    inputbar.style.display = "none";
+    document.getElementById("app").appendChild(layer);
+    layer.classList.add("show");
+    messagesEl.style.paddingBottom = (layer.offsetHeight + 20) + "px";
+    toBottom();
+  }
+
+  function fmtVal(v) { return (v === null || v === undefined || v === "") ? "未提供" : String(v); }
+  function refreshState() {
+    fetch("/api/session/" + encodeURIComponent(sid())).then(function (r) {
+      if (!r.ok) { throw new Error("session-lost"); }
+      return r.json();
+    }).then(function (data) {
+      var st = data.state || {};
+      if (st.marker_ok === false) { document.getElementById("statebar").classList.add("hidden"); return; }
+      document.getElementById("statebar").classList.remove("hidden");
+      var asm = st.assessment || {};
+      var asmText = (asm && asm.done && asm.types) ? String(asm.types) : "未做";
+      document.getElementById("statebar-inner").innerHTML =
+        "本次参考：<b>专业</b> " + esc(fmtVal(st.major)) +
+        " <b>兴趣正向</b> " + esc(fmtVal((st.interest || {}).positive)) +
+        " <b>兴趣负向</b> " + esc(fmtVal((st.interest || {}).negative)) +
+        " <b>目标</b> " + esc(fmtVal(st.target)) +
+        " <b>测评</b> " + esc(asmText);
+    }).catch(function () {
+      // v1.16：会话丢失（服务重启过）——若页面上有历史则明示，避免“回退无反应”类困惑
+      document.getElementById("statebar").classList.add("hidden");
+      if (list.children.length > 1) {
+        showToast("服务重启过，会话已重置：当前历史仅供参考，建议点「重新开始」开新会话", 5000);
+      }
+    });
+  }
+
+  function setBusy(on) {
+    busy = on;
+    input.disabled = on;
+    if (on) {
+      send.textContent = "■ 停止";
+      send.classList.add("stop");
+      send.disabled = false;
+    } else {
+      send.textContent = "发送";
+      send.classList.remove("stop");
+      send.disabled = false;
+    }
+  }
+
+  function sendText(text) {
+    if (busy || !text) return;
+    showError(false);
+    addMsg("user", text);
+    setBusy(true);
+    startStream(text);
+  }
+
+  /* SSE 流（管理员 D1：五事件 delta/tool/hitl/done/error 按名分派） */
+  function startStream(text) {
+    var bubble = document.createElement("div");
+    var row = document.createElement("div");
+    row.className = "msg ai";
+    bubble.className = "bubble";
+    bubble.textContent = "";
+    var cursor = document.createElement("span");
+    cursor.className = "cursor";
+    bubble.appendChild(cursor);
+    row.appendChild(bubble);
+    list.appendChild(row);
+    toBottom();
+
+    var buf = "";
+    var done = false;
+    var stopped = false;
+    var aborter = new AbortController();
+    currentAbort = aborter;
+
+    function finalizeStop() {
+      if (stopped || done) return;
+      stopped = true;
+      finishToolCard();
+      cursor.remove();
+      if (buf) {
+        var shown = cutAtMarker(buf);
+        bubble.classList.add("rich");
+        bubble.innerHTML = md(shown) + '<p style="color:#5b6472;font-size:12.5px;margin-top:6px">（已停止）</p>';
+      } else { row.remove(); }
+      currentAbort = null;
+      setBusy(false);
+      input.focus();
+    }
+
+    fetch("/api/chat", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ session_id: sid(), message: text }),
+      signal: aborter.signal
+    }).then(function (resp) {
+      if (!resp.ok || !resp.body) throw new Error("no stream");
+      var reader = resp.body.getReader();
+      var dec = new TextDecoder("utf-8");
+      var sseBuf = "";
+      function pump() {
+        return reader.read().then(function (r) {
+          if (r.done) {
+            if (!done && !stopped) {
+              if (aborter.signal.aborted) { finalizeStop(); }
+              else { showError(true); setBusy(false); }
+            }
+            return;
+          }
+          sseBuf += dec.decode(r.value, { stream: true });
+          var frames = sseBuf.split("\n\n");
+          sseBuf = frames.pop();
+          frames.forEach(handleFrame);
+          return pump();
+        });
+      }
+      function handleFrame(frame) {
+        var ev = "message", data = "";
+        frame.split("\n").forEach(function (line) {
+          if (line.indexOf("event:") === 0) ev = line.slice(6).trim();
+          else if (line.indexOf("data:") === 0) data += line.slice(5).trim();
+        });
+        var obj = {};
+        try { obj = JSON.parse(data || "{}"); } catch (e) { }
+        if (ev === "delta") {
+          finishToolCard();
+          buf += obj.text || "";
+          bubble.textContent = cutAtMarker(buf);
+          bubble.appendChild(cursor);
+          toBottom();
+        } else if (ev === "tool") {
+          showToolCard(obj.tool || "read", obj.arg || obj.tool || "");
+        } else if (ev === "hitl") {
+          if (obj.kind === "quiz") { showQuizCard(obj); }
+          else { showHitlCard(obj); }
+        } else if (ev === "done") {
+          done = true;
+          currentAbort = null;
+          finishToolCard();
+          cursor.remove();
+          // v1.12：纯卡片轮（模型无文字直接出 hitl/quiz 卡）不留空气泡
+          if (!buf) { row.remove(); }
+          else {
+            var shown = cutAtMarker(buf);
+            bubble.classList.add("rich");
+            bubble.innerHTML = md(shown);
+          }
+          refreshState();
+          setBusy(false);
+          input.focus();
+        } else if (ev === "error") {
+          done = true;
+          finishToolCard();
+          cursor.remove();
+          if (!buf) { row.remove(); }
+          else { bubble.textContent = cutAtMarker(buf); bubble.classList.add("rich"); bubble.innerHTML = md(cutAtMarker(buf)); }
+          showError(true);
+          setBusy(false);
+        }
+      }
+      return pump();
+    }).catch(function (e) {
+      currentAbort = null;
+      if (!done && !stopped) {
+        finishToolCard();
+        if (e && e.name === "AbortError") {
+          finalizeStop();
+        } else {
+          if (!buf) row.remove();
+          showError(true);
+          setBusy(false);
+        }
+      }
+    });
+  }
+
+  var currentAbort = null;
+  function stopStream() { if (currentAbort) currentAbort.abort(); }
+
+  send.addEventListener("click", function () {
+    if (busy) { stopStream(); return; }
+    var t = input.value.trim();
+    if (!t) return;
+    input.value = ""; input.style.height = "auto";
+    sendText(t);
+  });
+  input.addEventListener("keydown", function (e) {
+    if (e.key === "Enter" && !e.shiftKey) {
+      e.preventDefault();
+      send.click();
+    }
+  });
+
+  document.getElementById("reset").addEventListener("click", function () {
+    var s = localStorage.getItem("compass_session");
+    if (s) {
+      fetch("/api/reset", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ session_id: s })
+      }).catch(function () {});
+    }
+    localStorage.removeItem("compass_session");
+    window.location.href = "index.html";
+  });
+
+  /* 进入即开场：本地渲染（不调后端），原文取自 开场白与调试输入.md */
+  var OPENING = [
+    "你好，我是职途罗盘——基于真实招聘数据的职业方向定位助手。",
+    "",
+    "我能帮你回答三个问题：",
+    "1. **我学的东西能做什么** —— 把你的专业课程翻译成能力证据；",
+    "2. **市场上哪些方向适合我** —— 用 11.7 万条校招/实习 JD 的真实要求做匹配；",
+    "3. **我还差什么** —— 逐条算出「已具备 / 部分具备 / 缺失」的技能差距，给出学习路径。",
+    "",
+    "你可以直接这样开口：",
+    "- 「我是软件工程大二，不知道以后能做什么」",
+    "- 「我会剪视频、写文案，一定要做本专业的工作吗」",
+    "- 「我想做产品经理，现在应该准备什么」",
+    "- 「我什么都不知道，你帮我看看也行」"
+  ].join("\n");
+  addMsg("ai", OPENING);
+  refreshState();
+  input.focus();
+})();
+</script>
+</body>
+</html>

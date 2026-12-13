@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>职途罗盘 · 大学生职业方向定位</title>
+<meta name="description" content="基于 117,568 条校招/实习招聘数据、89 个本科专业课程库与兴趣题库的职业方向定位助手。">
+<style>
+:root{--ink:#1f2733;--sub:#5b6472;--line:#e4e8ee;--brand:#1a56db;--brand-ink:#123c9e;--bg:#f7f9fc;--card:#ffffff}
+*{box-sizing:border-box;margin:0;padding:0}
+html{-webkit-text-size-adjust:100%}
+body{font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei","Segoe UI",sans-serif;color:var(--ink);background:var(--bg);line-height:1.7;overflow-x:hidden}
+a{color:var(--brand);text-decoration:none}
+.wrap{max-width:960px;margin:0 auto;padding:0 20px}
+header{border-bottom:1px solid var(--line);background:#fff}
+.nav{display:flex;align-items:center;justify-content:space-between;height:56px}
+.logo{font-weight:700;font-size:18px;color:var(--ink)}
+.logo .dot{color:var(--brand)}
+.nav a.link{color:var(--sub);font-size:14px;min-height:44px;display:inline-flex;align-items:center;padding:0 4px}
+.hero{padding:56px 0 32px;text-align:center}
+.hero h1{font-size:clamp(26px,5vw,40px);letter-spacing:.02em}
+.hero .tag{margin-top:14px;font-size:clamp(15px,2.4vw,18px);color:var(--sub)}
+.stats{display:flex;flex-wrap:wrap;justify-content:center;gap:12px;margin:28px 0 8px}
+.stat{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px 22px;min-width:150px}
+.stat b{display:block;font-size:22px;color:var(--brand-ink);font-variant-numeric:tabular-nums}
+.stat span{font-size:13px;color:var(--sub)}
+.sec{padding:36px 0 8px}
+.sec h2{font-size:20px;margin-bottom:18px}
+.cards{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:22px}
+.card h3{font-size:16px;margin-bottom:8px}
+.card p{font-size:14px;color:var(--sub)}
+.card .no{display:inline-block;font-size:13px;color:var(--brand);font-weight:600;margin-bottom:6px}
+.samples{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:22px}
+.samples ul{list-style:none;display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.samples li{font-size:14px;color:var(--sub);padding:10px 12px;background:var(--bg);border-radius:8px}
+.samples li::before{content:"“";color:var(--brand);font-weight:700;margin-right:4px}
+.cta{margin:44px 0 8px;text-align:center}
+.cta a{display:inline-flex;align-items:center;justify-content:center;min-height:52px;min-width:220px;background:var(--brand);color:#fff;font-size:17px;font-weight:600;border-radius:10px;padding:0 28px}
+.cta a:active{opacity:.85}
+.cta .hint{margin-top:10px;font-size:13px;color:var(--sub)}
+footer{margin-top:56px;border-top:1px solid var(--line);background:#fff;padding:28px 0;font-size:13px;color:var(--sub)}
+footer p{margin-bottom:6px}
+@media (max-width:600px){
+  .cards{grid-template-columns:1fr}
+  .samples ul{grid-template-columns:1fr}
+  .hero{padding:36px 0 24px}
+  body{font-size:14px}
+  .stat{min-width:calc(50% - 6px);flex:1 1 calc(50% - 6px)}
+}
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap nav">
+    <div class="logo">职途罗盘<span class="dot">·</span></div>
+    <a class="link" href="about.html">数据与边界</a>
+  </div>
+</header>
+
+<main class="wrap">
+  <section class="hero">
+    <h1>职途罗盘</h1>
+    <p class="tag">基于真实招聘数据的职业方向定位助手——把专业课程、市场要求与你的兴趣对到一起。</p>
+    <div class="stats">
+      <div class="stat"><b>117,568</b><span>条校招/实习 JD</span></div>
+      <div class="stat"><b>89</b><span>个本科专业课程库</span></div>
+      <div class="stat"><b>41</b><span>个岗位方向</span></div>
+      <div class="stat"><b>三库可溯源</b><span>每个结论有出处</span></div>
+    </div>
+  </section>
+
+  <section class="sec">
+    <h2>它能帮你回答三个问题</h2>
+    <div class="cards">
+      <div class="card"><span class="no">问题一</span><h3>我学的东西能做什么</h3><p>把你的专业课程翻译成能力证据，而不是一句"对口岗位"的空话。</p></div>
+      <div class="card"><span class="no">问题二</span><h3>市场上哪些方向适合我</h3><p>用 11.7 万条校招/实习 JD 的真实要求做匹配，数字全部可查证。</p></div>
+      <div class="card"><span class="no">问题三</span><h3>我还差什么</h3><p>逐条算出"已具备 / 部分具备 / 缺失"的技能差距，给出学习路径。</p></div>
+    </div>
+  </section>
+
+  <section class="sec">
+    <h2>你可以直接这样开口</h2>
+    <div class="samples">
+      <ul>
+        <li>我是软件工程大二，不知道以后能做什么</li>
+        <li>我会剪视频、写文案，一定要做本专业的工作吗</li>
+        <li>我想做产品经理，现在应该准备什么</li>
+        <li>我什么都不知道，你帮我看看也行</li>
+      </ul>
+    </div>
+  </section>
+
+  <section class="cta">
+    <a href="chat.html">开始对话</a>
+    <p class="hint">免登录 · 每一步都可以跳过 · 结论带数据出处</p>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <p><strong>数据来源与边界</strong>：专业课程来自学校教务处与本科招生网专业介绍页（2026-11 采集）；岗位数据为公开招聘信息快照（2026-11，仅校招与实习，不含社招），每方向抽样 170–180 条任职要求；兴趣题库为 36 题结构化问答。所有结论仅为方向参考，非心理测评，不承诺就业结果。</p>
+    <p><strong>匿名声明</strong>：本作品按大赛要求匿名提交，页面与数据不含任何个人身份信息。</p>
+    <p><a href="about.html">查看完整的数据说明与已知边界 →</a> · <a href="preview.html">数据样例</a></p>
+  </div>
+</footer>
+</body>
+</html>

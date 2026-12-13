@@ -65,9 +65,165 @@ def chat_with_tools(system: str, history: list, user_text: str, injected_note: s
         for c in calls:
             fn = c["function"]
             tools_used.append(fn["name"])
-            result = dispatch_tool(fn["name"], fn.get("arguments") or "{}")
+            result, _hitl = dispatch_tool(fn["name"], fn.get("arguments") or "{}")
             messages.append({"role": "tool", "tool_call_id": c["id"], "content": result})
     # 循环超限：强制收尾（spec §5.1）
     messages.append({"role": "system", "content": "工具循环已达上限，请基于已读内容直接回答，不要再调用工具。"})
     data = _post(messages, tools=None)
     return data["choices"][0]["message"].get("content", ""), tools_used
+
+
+# ---------- v1.6 流式管线（管理员裁决 D1：协议统一 SSE，后端保留不流式回退路径） ----------
+
+import json as _json  # noqa: E402
+
+
+def _sse_stream_call(messages: list, tools=None):
+    """DeepSeek stream=true 调用：yield ("delta", text)；return (content, tool_calls)。
+
+    tool_calls 分片按 index 聚合；学生看到的增量只含 content。
+    """
+    payload = {"model": MODEL, "messages": messages, "stream": True}
+    if tools:
+        payload["tools"] = tools
+    content_parts = []
+    calls = {}
+    headers = {"Authorization": f"Bearer {require_key()}", "Accept": "text/event-stream"}
+    try:
+        with httpx.stream("POST", API_URL, json=payload, headers=headers,
+                          timeout=httpx.Timeout(90.0)) as resp:
+            if resp.status_code != 200:
+                detail = ""
+                try:
+                    detail = resp.read().decode("utf-8", "ignore")[:200]
+                except Exception:
+                    pass
+                if resp.status_code == 401:
+                    raise RuntimeError("DEEPSEEK_API_KEY 无效或未授权（HTTP 401）")
+                raise ChatUnavailable(f"deepseek {resp.status_code} {detail}")
+            for line in resp.iter_lines():
+                if not line or not line.startswith("data:"):
+                    continue
+                chunk = line[5:].strip()
+                if chunk == "[DONE]":
+                    break
+                try:
+                    obj = _json.loads(chunk)
+                except _json.JSONDecodeError:
+                    continue
+                for choice in obj.get("choices", []):
+                    delta = choice.get("delta") or {}
+                    text = delta.get("content")
+                    if text:
+                        content_parts.append(text)
+                        yield ("delta", text)
+                    for tc in delta.get("tool_calls") or []:
+                        idx = tc.get("index", 0)
+                        slot = calls.setdefault(idx, {"id": "", "name": "", "args": ""})
+                        if tc.get("id"):
+                            slot["id"] = tc["id"]
+                        fn = tc.get("function") or {}
+                        if fn.get("name"):
+                            slot["name"] = fn["name"]
+                        if fn.get("arguments"):
+                            slot["args"] += fn["arguments"]
+    except (httpx.TimeoutException, httpx.TransportError) as e:
+        raise ChatUnavailable(f"deepseek stream failed: {type(e).__name__}") from e
+    ordered = [calls[i] for i in sorted(calls)]
+    tool_calls = [{"id": c["id"] or f"call_{i}", "type": "function",
+                   "function": {"name": c["name"], "arguments": c["args"]}}
+                  for i, c in enumerate(ordered)] if ordered else []
+    return "".join(content_parts), tool_calls
+
+
+def run_turn(system: str, history: list, user_text: str, injected_note: str = None,
+             mode: str = None):
+    """v1.6 统一工具循环生成器：yield ("delta"|"tool"|"hitl", payload)；return (全文, tools_used)。
+
+    - mode="stream"：DeepSeek 流式，delta 逐块；工具执行前 yield ("tool", {tool, arg})；
+      dispatch_tool 检出候选时 yield ("hitl", 载荷)。
+    - mode="plain"（回退）：一次性调用，整段文本作为单个 ("delta", 全文) 发出——
+      前端协议不变（管理员 D1 约束 4）。
+    模式开关由 main.py 传入（环境变量 COMPASS_CHAT_MODE，默认 stream）。
+    """
+    if mode is None:
+        mode = os.environ.get("COMPASS_CHAT_MODE", "stream")
+    messages = [{"role": "system", "content": system}]
+    if injected_note:
+        messages.append({"role": "system", "content": injected_note})
+    messages += history
+    messages.append({"role": "user", "content": user_text})
+
+    tools_used = []
+    full_text = ""
+    for _ in range(MAX_TOOL_ROUNDS):
+        if mode == "stream":
+            content, calls = yield from _sse_stream_call(messages, tools=TOOLS)
+        else:
+            data = _post(messages, tools=TOOLS)
+            msg = data["choices"][0]["message"]
+            content, calls = msg.get("content", ""), (msg.get("tool_calls") or [])
+            if content:
+                yield ("delta", content)
+        if not calls:
+            full_text = content
+            break
+        messages.append({"role": "assistant", "content": content or "", "tool_calls": calls})
+        for c in calls:
+            fn = c["function"]
+            arg = fn.get("arguments") or "{}"
+            if fn["name"] == "ask_user":
+                # HITL 提问工具（v1.7，Trae 形态）：转 hitl 事件并终止本轮，等学生在卡片上回答
+                tools_used.append("ask_user")
+                try:
+                    q = _json.loads(arg)
+                except _json.JSONDecodeError:
+                    q = {}
+                payload = {
+                    "kind": "question",
+                    "question": str(q.get("question", ""))[:120],
+                    "options": [{"label": str(o.get("label", ""))[:40],
+                                 "description": (str(o.get("description", ""))[:80] or None)}
+                                for o in q.get("options", []) if isinstance(o, dict)][:8],
+                    "allow_custom": True,
+                    "input_hint": (str(q.get("input_hint", ""))[:60] or None),
+                    "multi": bool(q.get("multi", False)),
+                }
+                yield ("hitl", payload)
+                return content or "", tools_used
+            if fn["name"] == "quiz_group":
+                # v1.10 测评出题卡：转 quiz hitl 并终止本轮，等学生整组作答
+                tools_used.append("quiz_group")
+                try:
+                    q = _json.loads(arg)
+                except _json.JSONDecodeError:
+                    q = {}
+                payload = {
+                    "kind": "quiz",
+                    "round_no": int(q.get("round_no", 1)),
+                    "items": [str(it.get("text", ""))[:60] for it in q.get("items", [])
+                              if isinstance(it, dict)][:6],
+                }
+                yield ("hitl", payload)
+                return content or "", tools_used
+            try:
+                arg_shown = _json.loads(arg)
+                arg_shown = arg_shown.get("major_name") or arg_shown.get("direction_key") or arg
+            except Exception:
+                arg_shown = arg
+            yield ("tool", {"tool": fn["name"], "arg": str(arg_shown)})
+            tools_used.append(fn["name"])
+            result, hitl = dispatch_tool(fn["name"], arg)
+            if hitl:
+                yield ("hitl", hitl)
+            messages.append({"role": "tool", "tool_call_id": c["id"], "content": result})
+    else:
+        messages.append({"role": "system",
+                         "content": "工具循环已达上限，请基于已读内容直接回答，不要再调用工具。"})
+        if mode == "stream":
+            full_text, _ = yield from _sse_stream_call(messages, tools=None)
+        else:
+            data = _post(messages, tools=None)
+            full_text = data["choices"][0]["message"].get("content", "")
+            yield ("delta", full_text)
+    return full_text, tools_used

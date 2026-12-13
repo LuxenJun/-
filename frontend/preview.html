@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>数据样例 · 职途罗盘</title>
+<style>
+:root{--ink:#1f2733;--sub:#5b6472;--line:#e4e8ee;--brand:#1a56db;--brand-ink:#123c9e;--bg:#f7f9fc;--card:#ffffff}
+*{box-sizing:border-box;margin:0;padding:0}
+html{-webkit-text-size-adjust:100%}
+body{font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei","Segoe UI",sans-serif;color:var(--ink);background:var(--bg);line-height:1.75;overflow-x:hidden}
+a{color:var(--brand);text-decoration:none}
+.wrap{max-width:860px;margin:0 auto;padding:0 20px}
+header{border-bottom:1px solid var(--line);background:#fff}
+.nav{display:flex;align-items:center;justify-content:space-between;height:56px}
+.logo{font-weight:700;font-size:18px}
+.logo .dot{color:var(--brand)}
+.nav a.link{color:var(--sub);font-size:14px;min-height:44px;display:inline-flex;align-items:center;padding:0 4px}
+h1{font-size:clamp(21px,3.6vw,27px);margin:36px 0 6px}
+.lead{color:var(--sub);font-size:14.5px;margin-bottom:22px}
+h2{font-size:17px;margin:26px 0 10px;padding-bottom:6px;border-bottom:1px solid var(--line)}
+section{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:18px 20px;margin-bottom:14px}
+.src{font-size:12.5px;color:var(--sub);background:var(--bg);border-radius:6px;padding:5px 10px;display:inline-block;margin-top:10px}
+.src b{color:var(--brand-ink);font-weight:600}
+section h3{font-size:15px;margin-bottom:8px}
+section p{font-size:14px;color:var(--sub);margin:5px 0}
+section ul{margin:6px 0;padding-left:20px}
+section li{font-size:14px;color:var(--sub);margin:3px 0}
+table{border-collapse:collapse;width:100%;margin:8px 0;font-size:13.5px}
+th,td{border:1px solid var(--line);padding:7px 10px;text-align:left}
+th{background:var(--bg);font-weight:600;color:var(--ink)}
+td b{font-variant-numeric:tabular-nums;color:var(--brand-ink)}
+blockquote{border-left:3px solid var(--line);padding:6px 14px;margin:8px 0;color:var(--sub);font-size:13.5px;background:#fbfcfe;border-radius:0 8px 8px 0}
+blockquote p{margin:4px 0}
+.meta{font-size:12.5px;color:var(--sub);margin-top:4px}
+.cta{margin:32px 0 10px;text-align:center}
+.cta a{display:inline-flex;align-items:center;justify-content:center;min-height:48px;min-width:190px;background:var(--brand);color:#fff;font-size:15.5px;font-weight:600;border-radius:10px}
+footer{margin-top:40px;border-top:1px solid var(--line);background:#fff;padding:22px 0;font-size:13px;color:var(--sub)}
+@media (max-width:600px){
+  body{font-size:14px}
+  section{padding:14px}
+  table{font-size:13px}
+}
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap nav">
+    <a class="logo" href="index.html">职途罗盘<span class="dot">·</span></a>
+    <a class="link" href="about.html">数据与边界</a>
+  </div>
+</header>
+
+<main class="wrap">
+  <h1>数据样例</h1>
+  <p class="lead">以下是三库的实物节选——你看到的每一条，都原样存在于知识库文件中。完整口径与边界说明见「数据与边界」页。</p>
+
+  <h2>总量口径（全部样例的背景）</h2>
+  <section>
+    <table>
+      <tr><th>口径</th><th>数值</th></tr>
+      <tr><td>校招 + 实习 JD 总量</td><td><b>117,568</b> 条</td></tr>
+      <tr><td>可做技能统计（有任职要求文本）</td><td><b>116,831</b> 条（99.4%）</td></tr>
+      <tr><td>已归入方向、进推荐池</td><td><b>101,347</b> 条（86.2%）</td></tr>
+      <tr><td>无方向信息，不进推荐池</td><td><b>16,221</b> 条（13.8%）</td></tr>
+    </table>
+    <span class="src">出处：<b>kb_upload/00_使用说明.md · 第五节</b></span>
+  </section>
+
+  <h2>库1 · 专业能力库样例</h2>
+  <section>
+    <h3>软件工程（本科专业分片节选）</h3>
+    <p class="meta">所属学院：计算机与人工智能学院 · 专业代码 080902 · 学制四年，工学学士</p>
+    <p class="meta">课程来源：国标参考（官网未列，待人工复核）</p>
+    <ul>
+      <li>程序设计基础 / 面向对象程序设计 / 数据结构 / 数据库原理 / 操作系统 / 计算机网络</li>
+      <li>软件工程导论 / 软件需求工程 / 软件设计与体系结构 / 软件测试 / 软件项目管理（共 11 门）</li>
+    </ul>
+    <p>同库共 89 个专业、868 门去重课程，课程来源分「官网」（71 个专业）与「国标参考」（18 个专业）两种，引用时注明。</p>
+    <span class="src">出处：<b>kb1_专业能力库/majors/软件工程.md</b></span>
+  </section>
+
+  <h2>库2 · 岗位需求库样例</h2>
+  <section>
+    <h3>技术/算法方向（分片节选）</h3>
+    <p class="meta">JD 总量 9,234 条（全库占比 7.9%）· 本次抽样 180 条有效任职要求</p>
+    <p><strong>口径提示</strong>：本方向约 7.6%（701 条）岗位名含「AI」但实为 AI 产品、AI 解决方案类岗位，算法口径按「算法工程师 / 机器学习 / 大模型」。</p>
+    <table>
+      <tr><th>学历</th><th>抽样分布</th></tr>
+      <tr><td>硕士</td><td><b>92 条（51%）</b></td></tr>
+      <tr><td>本科</td><td><b>50 条（28%）</b></td></tr>
+      <tr><td>不限/未注明</td><td><b>30 条（17%）</b></td></tr>
+      <tr><td>博士</td><td><b>8 条（4%）</b></td></tr>
+    </table>
+    <p><strong>高频技能（出现率 = 提及条数 / 抽样 180 条，为下限估计）</strong>：Python 66% · C++ 42% · 深度学习 38% · PyTorch 27% · 大模型 22%</p>
+    <p><strong>任职要求原文（已去除企业信息，抽样原文之一）</strong>：</p>
+    <blockquote>
+      <p>"1.2027届计算机科学、统计学、应用数学、人工智能或相关领域的硕士研究生。 2.熟练掌握Python编程语言，熟练运用PyCharm、Jupyter Notebook等编程工具。 3.熟悉至少一种主流的机器学习框架，如 TensorFlow、PyTorch、Scikit-learn 等。 4.对机器学习、神经网络、自然语言处理技术有深入理解。 5.了解大语言模型的基本原理，具有一定的Prompt调优能力。"</p>
+    </blockquote>
+    <span class="src">出处：<b>kb2_岗位需求库/库2_02_技术-算法.md</b>（每个方向分片含 12 条这样的去敏原文）</span>
+  </section>
+
+  <h2>库3 · 兴趣映射库样例</h2>
+  <section>
+    <h3>兴趣题库（36 题抽 3 题）</h3>
+    <p>每题四选一：① 完全不想做　② 不太想　③ 比较想　④ 很想做；答满 12 题出初步结果，最多 36 题。</p>
+    <ul>
+      <li><strong>R1</strong>：动手把坏掉的东西拆开、找到问题再装回去</li>
+      <li><strong>I1</strong>：查很多资料，只为弄明白一个现象背后的原理</li>
+      <li><strong>A1</strong>：做海报、剪视频、排版一篇图文，把信息做得好看</li>
+    </ul>
+    <p>题目按 RIASEC 六型配到 6 个技能簇，只问「愿不愿意做」，不测性格、不贴标签。</p>
+    <span class="src">出处：<b>kb3_兴趣映射库/RIASEC映射与题库.md</b></span>
+  </section>
+
+  <div class="cta"><a href="chat.html">开始对话</a></div>
+</main>
+
+<footer>
+  <div class="wrap">
+    <p>职途罗盘 · 数据样例为知识库实物节选，口径唯一来源为 kb_upload/00_使用说明.md；本作品按大赛要求匿名提交。</p>
+  </div>
+</footer>
+</body>
+</html>

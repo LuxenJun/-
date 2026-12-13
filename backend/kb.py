@@ -123,9 +123,37 @@ def read_major(major_name: str) -> str:
         return f"（已按索引〈{m.name}〉检索；查询原值：{raw}）\n" + \
             _read(os.path.join(KB_ROOT, "kb1_专业能力库", m.path))
     if len(candidates) >= 2:
-        names = "、".join(m.name for m in candidates[:8])
-        return f"多个专业匹配「{raw}」，请先向学生确认后重试：{names}"
+        # v1.6：多候选返回结构化 JSON（与 read_direction 同构），供 hitl 候选卡使用（spec §4.2）
+        payload = {
+            "ok": False, "ambiguous": True, "query": raw,
+            "candidates": [{"key": m.name, "name": m.name} for m in candidates[:8]],
+            "hint": "多个专业匹配，请确认后重新调用 read_major",
+        }
+        return json.dumps(payload, ensure_ascii=False)
     return MAJOR_MISS
+
+
+# ---------- v1.13 测评题库（后端权威出题，模型零参与组间循环） ----------
+
+QUIZ_TYPES = ["R", "I", "A", "S", "E", "C"]
+_QUIZ_ITEMS: dict = {}  # {(类型字母, 题号1-6): 题干原文}
+
+
+def _load_quiz():
+    md = _read(os.path.join(KB_ROOT, "kb3_兴趣映射库", "RIASEC映射与题库.md"))
+    for m in re.finditer(r"^\|\s*([RIASEC])([1-6])\s*\|\s*([^|]+?)\s*\|", md, re.M):
+        key = (m.group(1), int(m.group(2)))
+        if key not in _QUIZ_ITEMS:
+            _QUIZ_ITEMS[key] = m.group(3)
+
+
+_load_quiz()
+assert len(_QUIZ_ITEMS) == 36, f"题库应解析出 36 题，实际 {len(_QUIZ_ITEMS)}"
+
+
+def quiz_round_items(round_no: int) -> list:
+    """第 N 组 6 题原文：R/I/A/S/E/C 各型第 N 题（题干题库原文，由后端直接读出）。"""
+    return [_QUIZ_ITEMS[(t, round_no)] for t in QUIZ_TYPES if (t, round_no) in _QUIZ_ITEMS]
 
 
 # ---------- read_direction（spec §4.3 三级反查链）----------
@@ -219,20 +247,81 @@ TOOLS = [
         "parameters": {"type": "object", "properties": {
             "direction_key": {"type": "string", "description": "方向键，格式为 门类/方向，例如 技术/算法、工程制造/工艺/设备"}},
             "required": ["direction_key"]}}},
+    {"type": "function", "function": {
+        "name": "ask_user",
+        "description": "向学生发起提问卡（HITL）：在需要学生做选择或提供信息时调用"
+                       "（如排除法类别、方向确认、测评邀请、是否继续、报专业/报目标）。调用后"
+                       "本轮对话结束，等待学生在卡片上点选或自定义回答。开放式的长自述"
+                       "（如详述兴趣爱好）不要用它，继续用文字。",
+        "parameters": {"type": "object", "properties": {
+            "question": {"type": "string", "description": "问题标题，一句话"},
+            "options": {"type": "array", "description": "2–6 个选项；收集信息时按上下文列出高概率候选（如可能的专业/方向名）", "items": {"type": "object",
+                "properties": {
+                    "label": {"type": "string", "description": "选项短标题（≤10 字）"},
+                    "description": {"type": "string", "description": "选项补充说明（可选，≤30 字）"}},
+                "required": ["label"]}},
+            "input_hint": {"type": "string", "description": "自定义输入框的浅色提示词（可选，≤30 字），如“直接输入专业全称，如：市场营销”"},
+            "multi": {"type": "boolean", "description": "是否允许多选（可选，默认单选）。多选场景必传 true：如“哪几类你不想干”“你愿意做哪几类事情”。"}},
+            "required": ["question", "options"]}}},
+    {"type": "function", "function": {
+        "name": "quiz_group",
+        "description": "兴趣测评出题卡：一次出一组 6 道题，每题四选一（①完全不想做 ②不太想 "
+                       "③比较想 ④很想做），选项由系统固定渲染，你只需给题干。学生答完后会以"
+                       "「测评第N组作答：1② 2③ …」格式返回，你负责按型计分。调用后本轮对话结束。",
+        "parameters": {"type": "object", "properties": {
+            "round_no": {"type": "integer", "description": "第几组，从 1 开始"},
+            "items": {"type": "array", "description": "本组 6 道题，按 R→I→A→S→E→C 顺序", "items": {"type": "object",
+                "properties": {"text": {"type": "string", "description": "题干原文，必须一字不改地取自系统提示词中的题库"}},
+                "required": ["text"]}}},
+            "required": ["round_no", "items"]}}},
 ]
 
+ASK_USER_TOOL = TOOLS[2]
 
-def dispatch_tool(name: str, arguments: str) -> str:
-    """工具分发入口（/api/chat 工具循环与 /api/tool 调试端点共用）。"""
+
+def dispatch_tool(name: str, arguments: str):
+    """工具分发入口（/api/chat 工具循环与 /api/tool 调试端点共用）。
+
+    v1.6：返回 (text, hitl) 二元组。hitl 非 None 时表示需要学生选择（候选卡），
+    由调用方缓存 session 并向前端发 hitl 事件——不依赖模型转述候选格式。
+    """
     try:
         args = json.loads(arguments) if arguments else {}
     except json.JSONDecodeError:
-        return f"工具参数不是合法 JSON：{arguments[:100]}"
+        return f"工具参数不是合法 JSON：{arguments[:100]}", None
     try:
         if name == "read_major":
-            return read_major(args["major_name"])
+            text = read_major(args["major_name"])
+            return text, _extract_hitl(text, "专业")
         if name == "read_direction":
-            return read_direction(args["direction_key"])
+            text = read_direction(args["direction_key"])
+            return text, _extract_hitl(text, "方向")
     except KeyError as e:
-        return f"缺少必填参数 {e}"
-    return f"未知工具 {name}，可用：read_major / read_direction"
+        return f"缺少必填参数 {e}", None
+    return f"未知工具 {name}，可用：read_major / read_direction", None
+
+
+def _extract_hitl(text: str, label: str):
+    """候选工具返回体 → hitl 事件载荷 {kind, label, title, options}。无候选时返回 None。"""
+    s = text.lstrip()
+    if not s.startswith("{"):
+        return None
+    try:
+        payload = json.loads(s)
+    except json.JSONDecodeError:
+        return None
+    if not (payload.get("ok") is False and payload.get("ambiguous") and payload.get("candidates")):
+        return None
+    options = []
+    for c in payload["candidates"]:
+        opt = {"key": c.get("key", ""), "name": c.get("name") or c.get("key", "")}
+        if c.get("jd_count") is not None:
+            opt["jd_count"] = c["jd_count"]
+        options.append(opt)
+    return {
+        "kind": "choice",
+        "label": label,
+        "title": f"请选择{label}",
+        "query": payload.get("query", ""),
+        "options": options,
+    }

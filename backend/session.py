@@ -1,5 +1,6 @@
 # -*- coding: utf-8 -*-
-"""职途罗盘 · 会话管理（spec §5.4：进程内 dict + 12 轮滑动窗口 + 状态标记）"""
+"""职途罗盘 · 会话管理（spec §5.4：进程内 dict + 12 轮滑动窗口 + 状态标记；v1.8 快照与回退）"""
+import copy
 import re
 import threading
 import uuid
@@ -43,6 +44,8 @@ def _new_session() -> dict:
         "no_tool_streak": 0,      # §5.5 降级计数（内部字段，不对外展示）
         "injected_once": False,   # §5.5 第一级降级是否已注入过
         "pending_injection": None,  # 待注入下一轮上下文的分片摘要（system 消息）
+        "snapshots": [],          # v1.8 回退：第 k 条用户消息发出前的 state 深拷贝
+        "quiz": {"active": False, "rounds": {}},  # v1.13 测评状态机：active + 各组作分（None=未满组作废）
     }
 
 
@@ -65,6 +68,12 @@ def get_or_create(session_id: str):
         return _SESSIONS[session_id]
 
 
+def get(session_id: str):
+    """取会话，不存在返回 None（不创建）。"""
+    with _LOCK:
+        return _SESSIONS.get(session_id)
+
+
 def reset(session_id: str) -> bool:
     with _LOCK:
         return _SESSIONS.pop(session_id, None) is not None
@@ -78,11 +87,34 @@ def view_state(session_id: str):
 
 
 def append_round(session: dict, user_text: str, reply_text: str):
-    """追加一问一答并维持 12 轮滑动窗口。"""
+    """追加一问一答并维持 12 轮滑动窗口；v1.8：发出前存 state 快照（回退用）。"""
+    session["snapshots"].append(copy.deepcopy(session["state"]))
     session["history"].append({"role": "user", "content": user_text})
     session["history"].append({"role": "assistant", "content": reply_text})
     while len(session["history"]) > MAX_ROUNDS * 2:
         session["history"] = session["history"][2:]
+        session["snapshots"] = session["snapshots"][1:]
+
+
+def rewind(session: dict, to_index: int):
+    """v1.8 回退：删掉第 to_index（0 基）条用户消息及其后全部轮次，恢复对应快照。
+
+    返回被删除的该条用户消息原文（预填输入框用）；越界返回 None。
+    v1.13：回退同时重置测评状态机（回到该轮前的答题状态）。
+    """
+    total = len(session["history"]) // 2
+    if to_index < 0 or to_index >= total:
+        return None
+    user_text = session["history"][to_index * 2]["content"]
+    session["history"] = session["history"][:to_index * 2]
+    if to_index < len(session["snapshots"]):
+        session["state"] = copy.deepcopy(session["snapshots"][to_index])
+    session["snapshots"] = session["snapshots"][:to_index]
+    session["quiz"] = {"active": False, "rounds": {}}
+    session["no_tool_streak"] = 0
+    session["injected_once"] = False
+    session["pending_injection"] = None
+    return user_text
 
 
 def parse_marker_into(session: dict, reply: str):

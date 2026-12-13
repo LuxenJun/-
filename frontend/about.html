@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>数据与边界 · 职途罗盘</title>
+<style>
+:root{--ink:#1f2733;--sub:#5b6472;--line:#e4e8ee;--brand:#1a56db;--brand-ink:#123c9e;--bg:#f7f9fc;--card:#ffffff}
+*{box-sizing:border-box;margin:0;padding:0}
+html{-webkit-text-size-adjust:100%}
+body{font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei","Segoe UI",sans-serif;color:var(--ink);background:var(--bg);line-height:1.75;overflow-x:hidden}
+a{color:var(--brand);text-decoration:none}
+.wrap{max-width:860px;margin:0 auto;padding:0 20px}
+header{border-bottom:1px solid var(--line);background:#fff}
+.nav{display:flex;align-items:center;justify-content:space-between;height:56px}
+.logo{font-weight:700;font-size:18px}
+.logo .dot{color:var(--brand)}
+.nav a.link{color:var(--sub);font-size:14px;min-height:44px;display:inline-flex;align-items:center;padding:0 4px}
+h1{font-size:clamp(22px,4vw,30px);margin:40px 0 6px}
+.lead{color:var(--sub);font-size:15px}
+h2{font-size:18px;margin:34px 0 12px;padding-bottom:6px;border-bottom:1px solid var(--line)}
+section{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:20px 22px;margin-bottom:14px}
+section h3{font-size:15.5px;margin-bottom:8px}
+section p{font-size:14px;color:var(--sub);margin:6px 0}
+section ul{margin:6px 0;padding-left:20px}
+section li{font-size:14px;color:var(--sub);margin:4px 0}
+table{border-collapse:collapse;width:100%;margin:10px 0;font-size:13.5px}
+th,td{border:1px solid var(--line);padding:7px 10px;text-align:left}
+th{background:var(--bg);font-weight:600;color:var(--ink)}
+td b{font-variant-numeric:tabular-nums;color:var(--brand-ink)}
+.note{font-size:13px;color:var(--sub);background:var(--bg);border-radius:8px;padding:10px 14px;margin-top:8px}
+.cta{margin:36px 0 10px;text-align:center}
+.cta a{display:inline-flex;align-items:center;justify-content:center;min-height:52px;min-width:200px;background:var(--brand);color:#fff;font-size:16px;font-weight:600;border-radius:10px}
+footer{margin-top:44px;border-top:1px solid var(--line);background:#fff;padding:24px 0;font-size:13px;color:var(--sub)}
+@media (max-width:600px){
+  body{font-size:14px}
+  section{padding:16px}
+  table{font-size:13px}
+  th,td{padding:6px 8px}
+}
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap nav">
+    <a class="logo" href="index.html">职途罗盘<span class="dot">·</span></a>
+    <a class="link" href="chat.html">开始对话</a>
+  </div>
+</header>
+
+<main class="wrap">
+  <h1>数据与边界</h1>
+  <p class="lead">这一页说明三库数据从哪来、怎么抽样、有哪些已知局限——页面上每个数字都能在这里找到出处。</p>
+
+  <h2>三库构成与总量</h2>
+  <section>
+    <table>
+      <tr><th>口径</th><th>数值</th><th>说明</th></tr>
+      <tr><td>校招 + 实习 JD 总量</td><td><b>117,568</b> 条</td><td>全库；仅校招与实习，不含社招</td></tr>
+      <tr><td>可做技能统计</td><td><b>116,831</b> 条（99.4%）</td><td>含任职要求文本，用于技能出现率分析</td></tr>
+      <tr><td>已归入方向、进推荐池</td><td><b>101,347</b> 条（86.2%）</td><td>归入 41 个岗位方向分片</td></tr>
+      <tr><td>无方向信息，不进推荐池</td><td><b>16,221</b> 条（13.8%）</td><td>仅作背景说明，不用于方向推荐</td></tr>
+    </table>
+    <p class="note">自洽校验：101,347 + 16,221 = 117,568。</p>
+  </section>
+
+  <h2>三库来源</h2>
+  <section>
+    <h3>库1 · 专业能力库（89 个专业）</h3>
+    <p>学校教务处与本科招生网专业介绍页，2026-11 采集。课程来源分两种：官网明确列出的课程原文（71 个专业）；页面未列课程、按国家教学质量标准补充的（18 个专业，引用时注明）。另有 10 个专业不在库：动画、艺术设计学、自然地理与资源环境、机械工程、过程装备与控制工程、物联网工程、投资学、电子信息科学与技术、公共事业管理、新闻学——遇到时如实说明，不编造。</p>
+    <h3>库2 · 岗位需求库（41 个方向）</h3>
+    <p>公开招聘信息快照，2026-11 采集，只统计校招与实习。每方向抽样 170–180 条任职要求做学历分布与技能出现率统计——出现率是该技能在抽样中明确出现的比例，是下限估计，不是绝对比例。</p>
+    <h3>库3 · 兴趣映射库（36 题 · 6 簇）</h3>
+    <p>RIASEC 兴趣类型框架倒推设计：36 道结构化小题按 6 个技能簇配题，答满 12 题即可出初步结果，最多 36 题。只问「愿不愿意做某类事」，不测性格、不贴标签。</p>
+  </section>
+
+  <h2>已知边界</h2>
+  <section>
+    <ul>
+      <li>13.8%（16,221 条）JD 无方向信息，不进入推荐池，仅在目标职业无法归入任何方向时作背景说明；</li>
+      <li>技能分析按六簇粒度呈现，簇内不同方向存在差异，结论以方向分片数据为准；</li>
+      <li>部分人文社科方向样本偏薄（JD 少于 200 条的方向会明示「样本偏薄」）；</li>
+      <li>三处已知方向偏移会在对话中主动说明：技术/算法约 7.6% 实为 AI 产品类岗位；酒店物业/工程技工实为制造业技工岗；地产物业/物业管理 90.5% 为置业顾问或招商岗、真实物业岗仅 13 条，不进推荐池。</li>
+    </ul>
+  </section>
+
+  <h2>合规与使用边界</h2>
+  <section>
+    <h3>合规声明</h3>
+    <p>三库数据均来自公开渠道；岗位原文已去除企业可识别信息；本作品按大赛要求匿名提交，页面、源码与数据不含任何个人身份信息。</p>
+    <h3>使用边界</h3>
+    <p>本工具输出的是方向参考与技能差距分析，不是心理测评，不构成就业承诺。兴趣问答只反映当下倾向，专业课程只是能力证据的一部分，实际求职请结合自身情况判断。</p>
+  </section>
+
+  <div class="cta"><a href="chat.html">开始对话</a></div>
+</main>
+
+<footer>
+  <div class="wrap">
+    <p>职途罗盘 · 数据口径唯一来源为知识库使用说明；本页数字与其完全一致。</p>
+  </div>
+</footer>
+</body>
+</html>
