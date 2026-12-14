@@ -89,6 +89,8 @@ header{border-bottom:1px solid var(--line);background:#fff;flex:none}
 .qz-opt.selected{border-color:var(--brand);background:#eaf0fe;color:var(--brand-ink);font-weight:600}
 #errorbox{display:none;flex:none;max-width:860px;margin:0 auto;padding:10px 16px 0;font-size:13.5px;color:#b42318;width:100%}
 #errorbox .inner{background:#fdecea;border:1px solid #f5c6c0;border-radius:8px;padding:10px 14px}
+#errorbox .inner button{margin-left:8px;min-height:32px;padding:0 14px;border:1px solid #e5a19a;border-radius:8px;background:#fff;color:#b42318;font-size:13px;cursor:pointer;font-family:inherit}
+#errorbox .inner button:hover{background:#fff5f4}
 /* v1.16 顶部轻提示 */
 #toptoast{display:none;position:fixed;top:12px;left:50%;transform:translateX(-50%);z-index:90;max-width:92%;background:#1f2733;color:#fff;font-size:13.5px;padding:10px 18px;border-radius:10px;box-shadow:0 6px 20px rgba(0,0,0,.25);line-height:1.5}
 #toptoast.show{display:block;animation:toastIn .2s ease-out}
@@ -129,8 +131,8 @@ header{border-bottom:1px solid var(--line);background:#fff;flex:none}
 
   <div id="toptoast"></div>
 
-  <div id="messages"><div class="list" id="list"></div></div>
-  <div id="errorbox"><div class="inner" id="errorbox-inner">服务暂时不可用，请重试</div></div>
+  <div id="messages" aria-live="polite"><div class="list" id="list"></div></div>
+  <div id="errorbox"><div class="inner" id="errorbox-inner">服务暂时不可用，请重试 <button type="button" id="retry-btn">重试</button></div></div>
 
   <div id="inputbar">
     <div class="inrow">
@@ -226,6 +228,11 @@ header{border-bottom:1px solid var(--line);background:#fff;flex:none}
 
   var messagesEl = document.getElementById("messages");
   function toBottom() { messagesEl.scrollTop = messagesEl.scrollHeight; }
+  // v1.17：仅当已经在底部附近才自动滚（用户上翻回看时不被打断）
+  function nearBottom() {
+    return messagesEl.scrollHeight - messagesEl.scrollTop - messagesEl.clientHeight < 80;
+  }
+  function autoScroll() { if (nearBottom()) { messagesEl.scrollTop = messagesEl.scrollHeight; } }
 
   var userCount = 0;
   function addMsg(role, text) {
@@ -570,12 +577,22 @@ header{border-bottom:1px solid var(--line);background:#fff;flex:none}
   }
 
   function fmtVal(v) { return (v === null || v === undefined || v === "") ? "未提供" : String(v); }
+  var turnsSynced = false;  // v1.17：是否已用后端 turns 对齐过 userCount
   function refreshState() {
     fetch("/api/session/" + encodeURIComponent(sid())).then(function (r) {
       if (!r.ok) { throw new Error("session-lost"); }
       return r.json();
     }).then(function (data) {
       var st = data.state || {};
+      // v1.17：首次加载对齐回退索引（刷新后 userCount 归零的隐患）
+      if (!turnsSynced) {
+        turnsSynced = true;
+        var turns = typeof data.turns === "number" ? data.turns : 0;
+        userCount = turns;
+        if (turns > 0) {
+          showToast("已继续上次会话（共 " + turns + " 轮），历史对话不在本页显示；可随时提问或点「重新开始」", 5000);
+        }
+      }
       if (st.marker_ok === false) { document.getElementById("statebar").classList.add("hidden"); return; }
       document.getElementById("statebar").classList.remove("hidden");
       var asm = st.assessment || {};
@@ -597,7 +614,7 @@ header{border-bottom:1px solid var(--line);background:#fff;flex:none}
 
   function setBusy(on) {
     busy = on;
-    input.disabled = on;
+    // v1.17：等待生成时允许预输入，只禁发送（避免“想先打字下一条”被锁死）
     if (on) {
       send.textContent = "■ 停止";
       send.classList.add("stop");
@@ -609,9 +626,11 @@ header{border-bottom:1px solid var(--line);background:#fff;flex:none}
     }
   }
 
+  var lastSentText = "";  // v1.17：错误重试用
   function sendText(text) {
     if (busy || !text) return;
     showError(false);
+    lastSentText = text;
     addMsg("user", text);
     setBusy(true);
     startStream(text);
@@ -636,10 +655,21 @@ header{border-bottom:1px solid var(--line);background:#fff;flex:none}
     var stopped = false;
     var aborter = new AbortController();
     currentAbort = aborter;
+    // v1.17：超时与节流渲染
+    var timeoutId = setTimeout(function () {
+      if (!done && !stopped) {
+        try { aborter.abort(); } catch (e) {}
+        showError(true);
+        finalizeStop();
+        showToast("响应超时，已中断；可直接点错误框旁的「重试」再发一次", 5000);
+      }
+    }, 90000);
+    var lastRend = 0;
 
     function finalizeStop() {
       if (stopped || done) return;
       stopped = true;
+      clearTimeout(timeoutId);
       finishToolCard();
       cursor.remove();
       if (buf) {
@@ -689,9 +719,14 @@ header{border-bottom:1px solid var(--line);background:#fff;flex:none}
         if (ev === "delta") {
           finishToolCard();
           buf += obj.text || "";
-          bubble.textContent = cutAtMarker(buf);
-          bubble.appendChild(cursor);
-          toBottom();
+          var now = Date.now();
+          if (now - lastRend > 200) {
+            lastRend = now;
+            bubble.classList.add("rich");
+            bubble.innerHTML = md(cutAtMarker(buf));
+            bubble.appendChild(cursor);
+          }
+          autoScroll();  // v1.17：上翻回看时不被拽回底部
         } else if (ev === "tool") {
           showToolCard(obj.tool || "read", obj.arg || obj.tool || "");
         } else if (ev === "hitl") {
@@ -700,6 +735,7 @@ header{border-bottom:1px solid var(--line);background:#fff;flex:none}
         } else if (ev === "done") {
           done = true;
           currentAbort = null;
+          clearTimeout(timeoutId);
           finishToolCard();
           cursor.remove();
           // v1.12：纯卡片轮（模型无文字直接出 hitl/quiz 卡）不留空气泡
@@ -714,12 +750,14 @@ header{border-bottom:1px solid var(--line);background:#fff;flex:none}
           input.focus();
         } else if (ev === "error") {
           done = true;
+          clearTimeout(timeoutId);
           finishToolCard();
           cursor.remove();
           if (!buf) { row.remove(); }
           else { bubble.textContent = cutAtMarker(buf); bubble.classList.add("rich"); bubble.innerHTML = md(cutAtMarker(buf)); }
           showError(true);
           setBusy(false);
+          refreshState();  // v1.17 缺陷 4：出错轮也刷新状态条（避免“以为是本轮值其实是旧值”）
         }
       }
       return pump();
@@ -751,8 +789,15 @@ header{border-bottom:1px solid var(--line);background:#fff;flex:none}
   input.addEventListener("keydown", function (e) {
     if (e.key === "Enter" && !e.shiftKey) {
       e.preventDefault();
+      if (busy) { return; }  // v1.17：生成中按 Enter 不触发停止，避免误触
       send.click();
     }
+  });
+
+  // v1.17：错误框「重试」按钮——重发上一条
+  document.getElementById("retry-btn").addEventListener("click", function () {
+    if (busy || !lastSentText) { return; }
+    sendText(lastSentText);
   });
 
   document.getElementById("reset").addEventListener("click", function () {
@@ -774,7 +819,7 @@ header{border-bottom:1px solid var(--line);background:#fff;flex:none}
     "",
     "我能帮你回答三个问题：",
     "1. **我学的东西能做什么** —— 把你的专业课程翻译成能力证据；",
-    "2. **市场上哪些方向适合我** —— 用 11.7 万条校招/实习 JD 的真实要求做匹配；",
+    "2. **市场上哪些方向适合我** —— 用 10.1 万条已归类的校招/实习 JD 的真实要求做匹配；",
     "3. **我还差什么** —— 逐条算出「已具备 / 部分具备 / 缺失」的技能差距，给出学习路径。",
     "",
     "你可以直接这样开口：",

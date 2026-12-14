@@ -287,7 +287,9 @@ def get_session(sid: str):
     state = session.view_state(sid)
     if state is None:
         raise HTTPException(status_code=404, detail="not_found")  # v1.16 对齐 spec §5.2
-    return {"state": state}
+    sess = session.get(sid)
+    turns = (len(sess["history"]) // 2) if sess else 0
+    return {"state": state, "turns": turns}  # v1.17：turns 供前端对齐回退索引
 
 
 @app.post("/api/reset")
