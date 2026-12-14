@@ -1,8 +1,28 @@
 # -*- coding: utf-8 -*-
 """职途罗盘 · 系统提示词组装（spec §6.1 五层，静态层启动缓存）"""
+import csv
+import io
 import os
 
 from kb import KB_ROOT, MAJORS, DIRECTIONS
+
+
+def _keep_sections(text, marks):
+    """只保留二级标题含 marks 的章节。"""
+    out, keep = [], False
+    for line in text.splitlines():
+        if line.startswith("## "):
+            keep = any(m in line for m in marks)
+        if keep:
+            out.append(line)
+    return "\n".join(out).strip()
+
+
+def _pick_cols(text, keep):
+    """CSV 只留 keep 指定的列。"""
+    rows = list(csv.reader(io.StringIO(text.lstrip("\ufeff"))))
+    idx = [rows[0].index(k) for k in keep]
+    return "\n".join(",".join(r[i].strip() for i in idx) for r in rows)
 
 
 def _read(path: str) -> str:
@@ -28,12 +48,12 @@ _STATIC = "\n\n".join([
     _read(os.path.join(_PROJECT_ROOT, "web_agent_upload", "角色设定_职途罗盘.md")),
     "【数据口径】",
     _read(os.path.join(KB_ROOT, "00_使用说明.md")),
-    "【专业索引（89 个专业，列：专业名称/所属学院/专业代码/学制学位/课程数/课程来源/文件路径）】",
-    _read(os.path.join(KB_ROOT, "kb1_专业能力库", "专业索引.csv")),
+    "【专业索引（89 个专业，列：专业名称/所属学院）】",
+    _pick_cols(_read(os.path.join(KB_ROOT, "kb1_专业能力库", "专业索引.csv")), ("专业名称", "所属学院")),
     "【岗位方向分布（48 行 = 47 个方向 + 其他/未分类；列：门类/方向/JD数量/占比%）】",
     _read(os.path.join(KB_ROOT, "kb2_岗位需求库", "方向分布.csv")),
-    "【库3 兴趣映射（RIASEC 题库与簇方向映射）】",
-    _read(os.path.join(KB_ROOT, "kb3_兴趣映射库", "RIASEC映射与题库.md")),
+    "【库3 兴趣映射（RIASEC 六型与簇→方向）】",
+    _keep_sections(_read(os.path.join(KB_ROOT, "kb3_兴趣映射库", "RIASEC映射与题库.md")), ("三、", "五、", "六、", "七、")),
     "【库3 簇方向映射表（JD 数量引用基准）】",
     _read(os.path.join(KB_ROOT, "kb3_兴趣映射库", "簇方向映射.csv")),
 ])
@@ -76,4 +96,4 @@ def build_system(session: dict) -> str:
         target=st["target"] or "未提供",
         assessment=(st["assessment"]["types"] if st["assessment"]["done"] else "未做"),
     )
-    return "\n\n".join([_STATIC, dynamic, _TOOL_RULES, _MARKER_RULES])
+    return "\n\n".join([_STATIC, _TOOL_RULES, dynamic, _MARKER_RULES])

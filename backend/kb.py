@@ -265,13 +265,13 @@ TOOLS = [
             "required": ["question", "options"]}}},
     {"type": "function", "function": {
         "name": "quiz_group",
-        "description": "兴趣测评出题卡：一次出一组 6 道题，每题四选一（①完全不想做 ②不太想 "
-                       "③比较想 ④很想做），选项由系统固定渲染，你只需给题干。学生答完后会以"
-                       "「测评第N组作答：1② 2③ …」格式返回，你负责按型计分。调用后本轮对话结束。",
+        "description": "兴趣测评出题卡：发起一组 6 道题的测评（①完全不想做 ②不太想 "
+                       "③比较想 ④很想做 由系统固定渲染）。学生答完后由后端自动解析并计分，"
+                       "组间循环与计分不需要你参与。调用后本轮对话结束。",
         "parameters": {"type": "object", "properties": {
             "round_no": {"type": "integer", "description": "第几组，从 1 开始"},
-            "items": {"type": "array", "description": "本组 6 道题，按 R→I→A→S→E→C 顺序", "items": {"type": "object",
-                "properties": {"text": {"type": "string", "description": "题干原文，必须一字不改地取自系统提示词中的题库"}},
+            "items": {"type": "array", "description": "留空即可：题干原文由后端自动填入", "items": {"type": "object",
+                "properties": {"text": {"type": "string", "description": "留空即可：题干原文由后端自动填入"}},
                 "required": ["text"]}}},
             "required": ["round_no", "items"]}}},
 ]
