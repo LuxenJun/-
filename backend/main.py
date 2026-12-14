@@ -70,6 +70,7 @@ def _format_reminder(st: dict) -> str:
         f"兴趣=正向:{interest.get('positive') or 'null'}/负向:{interest.get('negative') or 'null'}；"
         f"目标={st.get('target') or 'null'}；测评={assessment}。\n"
         "本轮回复最后一行必须重新完整输出【已纳入】行，未变化项照抄，未知项写 null。"
+        "若本轮调用 ask_user 或 quiz_group 发出卡片，卡片前正文的最后一行也必须输出【已纳入】行。"
     )
 
 
@@ -106,13 +107,10 @@ def chat(req: ChatRequest):
 def _model_stream_response(req: ChatRequest, sess: dict, extra_note):
     system = prompt.build_system(sess)
 
-    # 格式提醒 + 降级注入 + 上轮候选清单（hitl 编号映射）+ v1.13 测评结算注入 拼接
+    # 格式提醒 + 上轮候选清单（hitl 编号映射）+ v1.13 测评结算注入 拼接
     parts = []
     if extra_note:
         parts.append(extra_note)
-    pending = sess.pop("pending_injection", None)
-    if pending:
-        parts.append(pending)
     last_hitl = sess.pop("last_hitl", None)
     if last_hitl:
         lines = ["【上一轮系统向你发起的选择（编号按此对应）】"]
@@ -177,25 +175,15 @@ def _model_stream_response(req: ChatRequest, sess: dict, extra_note):
             return
 
         body, marker_ok = session.parse_marker_into(sess, reply)
+        if not marker_ok:
+            # 模型漏写/写错位置时补一次只输出标记的调用，避免状态丢失
+            try:
+                mline = deepseek.complete_marker(system, sess["history"], req.message,
+                                                 injected_note, reply)
+                _, marker_ok = session.parse_marker_into(sess, mline)
+            except Exception as e:
+                log.warning("marker complete failed: %s", type(e).__name__)
         session.append_round(sess, req.message, body)
-
-        # §5.5 降级计数（实体轮且未调工具 → +1；调了/非实体轮 → 清零）
-        if _has_entity(req.message):
-            if tools_used:
-                sess["no_tool_streak"] = 0
-            else:
-                sess["no_tool_streak"] += 1
-                if sess["no_tool_streak"] >= 2:
-                    summary = _entity_shard_summary(req.message)
-                    if summary:
-                        sess["pending_injection"] = summary
-                        sess["no_tool_streak"] = 0
-                        if sess["injected_once"]:
-                            sess["injected_once"] = False
-                        else:
-                            sess["injected_once"] = True
-        else:
-            sess["no_tool_streak"] = 0
 
         state = session.view_state(req.session_id) or {}
         if not marker_ok:
@@ -316,51 +304,10 @@ def rewind(req: RewindRequest):
 
 @app.post("/api/tool")
 def tool(req: ToolRequest):
+    if not os.getenv("ENABLE_DEBUG_TOOL"):
+        raise HTTPException(status_code=404, detail="not_found")
     result, _hitl = dispatch_tool(req.name, json.dumps(req.arguments, ensure_ascii=False))
     return {"result": result}
-
-
-# ---------- §5.5 实体判定（词表 = 89 专业名 + 47 方向名/17 门类，归一化子串） ----------
-
-from kb import _norm  # noqa: E402
-
-_ENTITY_WORDS = [m.norm for m in MAJORS if m.norm] + \
-    [d.norm_name for d in DIRECTIONS if d.norm_name and not d.is_uncategorized] + \
-    [d.norm_gate for d in DIRECTIONS if not d.is_uncategorized]
-_ENTITY_MIN_LEN = 2
-
-
-def _has_entity(text: str) -> bool:
-    q = _norm(text)
-    if len(q) < _ENTITY_MIN_LEN:
-        return False
-    return any(w and len(w) >= 2 and (w in q or q in w) for w in _ENTITY_WORDS)
-
-
-def _entity_shard_summary(text: str):
-    """第一级降级：取消息命中的专业/方向分片概况段（JD 总量、占比、抽样口径）。"""
-    q = _norm(text)
-    best = None
-    for d in DIRECTIONS:
-        if d.is_uncategorized or not os.path.exists(d.shard_path):
-            continue
-        if d.norm_name and len(d.norm_name) >= 2 and (d.norm_name in q or q in d.norm_name):
-            if best is None or d.jd_count > best.jd_count:
-                best = d
-    if best is not None:
-        head = _shard_head(best.shard_path)
-        return f"【系统注入 · 知识库概况】{best.key}：{head}"
-    for m in MAJORS:
-        if m.norm and len(m.norm) >= 2 and (m.norm in q or q in m.norm):
-            path = os.path.join(KB_ROOT, "kb1_专业能力库", m.path)
-            if os.path.exists(path):
-                return f"【系统注入 · 知识库概况】专业 {m.name}：{_shard_head(path)}"
-    return None
-
-
-def _shard_head(path: str, lines: int = 8) -> str:
-    with open(path, encoding="utf-8") as f:
-        return "\n".join(f.read().splitlines()[:lines])
 
 
 # ---------- 同源静态托管（节点③：必须挂在所有 /api/* 路由定义之后，否则接口全 404）----------

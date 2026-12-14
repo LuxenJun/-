@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>对话 · 职途罗盘</title>
+<title>对话 · TY2026-031 职途罗盘</title>
 <style>
 :root{--ink:#1f2733;--sub:#5b6472;--line:#e4e8ee;--brand:#1a56db;--brand-ink:#123c9e;--bg:#f7f9fc;--card:#ffffff;--me:#eaf0fe}
 *{box-sizing:border-box;margin:0;padding:0}
@@ -117,7 +117,7 @@ header{border-bottom:1px solid var(--line);background:#fff;flex:none}
 <div id="app">
   <header>
     <div class="nav">
-      <a class="logo" href="index.html">职途罗盘<span class="dot">·</span></a>
+      <a class="logo" href="index.html">TY2026-031 职途罗盘<span class="dot">·</span></a>
       <div class="ops">
         <a href="about.html">数据与边界</a>
         <button id="reset" type="button">重新开始</button>
@@ -136,7 +136,7 @@ header{border-bottom:1px solid var(--line);background:#fff;flex:none}
 
   <div id="inputbar">
     <div class="inrow">
-      <textarea id="msg-input" rows="1" placeholder="例如：我是软件工程大二，不知道以后能做什么（Enter 发送）"></textarea>
+      <textarea id="msg-input" rows="1" placeholder="说说你的专业、兴趣或目标岗位"></textarea>
       <button id="send" type="button">发送</button>
     </div>
     <p class="hint">结论均来自三库真实数据；每一步都可以跳过。方向参考，非心理测评。</p>
@@ -221,9 +221,9 @@ header{border-bottom:1px solid var(--line);background:#fff;flex:none}
 
   /* 标记行实时截断（管理员 D1 约束 2）：检测到【已纳入】立即停渲染该行及之后内容 */
   function cutAtMarker(buf) {
-    var i = buf.indexOf(MARK);
-    if (i < 0) return buf;
-    return buf.slice(0, i).replace(/\s+$/, "");
+    // 删除标记片段（含可能的 <span> 包装），保留其后正文——多轮工具回合标记可能出现在文本中间
+    var out = buf.replace(/(?:<span[^>]*>\s*)?【已纳入】[^\n]*/g, "");
+    return out.replace(/\n{3,}/g, "\n\n").replace(/\s+$/, "");
   }
 
   var messagesEl = document.getElementById("messages");
@@ -584,13 +584,15 @@ header{border-bottom:1px solid var(--line);background:#fff;flex:none}
       return r.json();
     }).then(function (data) {
       var st = data.state || {};
-      // v1.17：首次加载对齐回退索引（刷新后 userCount 归零的隐患）
+      // v1.17：首次加载对齐回退索引（刷新后 userCount 归零的隐患）；v1.18 兼容 ?q 直达场景不误报
       if (!turnsSynced) {
         turnsSynced = true;
         var turns = typeof data.turns === "number" ? data.turns : 0;
-        userCount = turns;
-        if (turns > 0) {
-          showToast("已继续上次会话（共 " + turns + " 轮），历史对话不在本页显示；可随时提问或点「重新开始」", 5000);
+        if (turns > userCount) {
+          if (userCount === 0 && turns > 0) {
+            showToast("已继续上次会话（共 " + turns + " 轮），历史对话不在本页显示；可随时提问或点「重新开始」", 5000);
+          }
+          userCount = turns;
         }
       }
       if (st.marker_ok === false) { document.getElementById("statebar").classList.add("hidden"); return; }
@@ -829,7 +831,19 @@ header{border-bottom:1px solid var(--line);background:#fff;flex:none}
     "- 「我什么都不知道，你帮我看看也行」"
   ].join("\n");
   addMsg("ai", OPENING);
+  // v1.18 F1：?q= 直达一句开场（D1：强制新会话；清参数防刷新重发）
+  var directQ = null;
+  try { directQ = (new URLSearchParams(window.location.search)).get("q"); } catch (e) {}
+  if (directQ) {
+    localStorage.removeItem("compass_session");
+    if (window.history && window.history.replaceState) {
+      window.history.replaceState(null, "", window.location.pathname);
+    }
+  }
   refreshState();
+  if (directQ) {
+    setTimeout(function () { sendText(String(directQ).slice(0, 500)); }, 80);
+  }
   input.focus();
 })();
 </script>

@@ -165,8 +165,8 @@ def run_turn(system: str, history: list, user_text: str, injected_note: str = No
             content, calls = msg.get("content", ""), (msg.get("tool_calls") or [])
             if content:
                 yield ("delta", content)
+        full_text += content or ""  # 累计各轮正文：历史/解析与流式展示保持一致
         if not calls:
-            full_text = content
             break
         messages.append({"role": "assistant", "content": content or "", "tool_calls": calls})
         for c in calls:
@@ -190,7 +190,7 @@ def run_turn(system: str, history: list, user_text: str, injected_note: str = No
                     "multi": bool(q.get("multi", False)),
                 }
                 yield ("hitl", payload)
-                return content or "", tools_used
+                return full_text, tools_used
             if fn["name"] == "quiz_group":
                 # v1.10 测评出题卡：转 quiz hitl 并终止本轮，等学生整组作答
                 tools_used.append("quiz_group")
@@ -205,7 +205,7 @@ def run_turn(system: str, history: list, user_text: str, injected_note: str = No
                               if isinstance(it, dict)][:6],
                 }
                 yield ("hitl", payload)
-                return content or "", tools_used
+                return full_text, tools_used
             try:
                 arg_shown = _json.loads(arg)
                 arg_shown = arg_shown.get("major_name") or arg_shown.get("direction_key") or arg
@@ -221,9 +221,28 @@ def run_turn(system: str, history: list, user_text: str, injected_note: str = No
         messages.append({"role": "system",
                          "content": "工具循环已达上限，请基于已读内容直接回答，不要再调用工具。"})
         if mode == "stream":
-            full_text, _ = yield from _sse_stream_call(messages, tools=None)
+            tail, _ = yield from _sse_stream_call(messages, tools=None)
         else:
             data = _post(messages, tools=None)
-            full_text = data["choices"][0]["message"].get("content", "")
-            yield ("delta", full_text)
+            tail = data["choices"][0]["message"].get("content", "")
+            yield ("delta", tail)
+        full_text += tail or ""
     return full_text, tools_used
+
+
+def complete_marker(system: str, history: list, user_text: str, injected_note: str,
+                    draft: str) -> str:
+    """出卡轮（ask_user/quiz_group）正文漏写状态标记时的补全调用：只要求模型补一行【已纳入】。"""
+    messages = [{"role": "system", "content": system}]
+    if injected_note:
+        messages.append({"role": "system", "content": injected_note})
+    messages += history
+    messages.append({"role": "user", "content": user_text})
+    if draft:
+        messages.append({"role": "assistant", "content": draft})
+    messages.append({"role": "user", "content": (
+        "上面这段回复末尾漏了状态标记行。请只输出这一行，不要输出其他任何内容，格式："
+        "【已纳入】专业=<专业名或null>；兴趣=正向:<内容>/负向:<内容>或null；目标=<目标职业或null>；测评=<未做/已做，结果摘要>"
+    )})
+    data = _post(messages, tools=None)
+    return (data["choices"][0]["message"].get("content") or "").strip()

@@ -11,6 +11,7 @@ _LOCK = threading.Lock()
 MAX_ROUNDS = 12  # 一问一答为 1 轮
 
 _MARKER_RE = re.compile(r"【已纳入】(.+)")
+_MARKER_LINE_RE = re.compile(r"(?:<span[^>]*>\s*)?【已纳入】(.*)$")
 
 # 兴趣复合值解析辅助（管理员指令 · 节点② P3 修复）
 _INTEREST_EMPTY = ("", "null", "无", "未做")
@@ -83,7 +84,12 @@ def view_state(session_id: str):
     """GET /api/session/{id} 展示层：只返回对外字段。"""
     with _LOCK:
         s = _SESSIONS.get(session_id)
-        return dict(s["state"]) if s else None
+        if not s:
+            return None
+        st = dict(s["state"])
+        if s.get("marker_ok") is False:
+            st["marker_ok"] = False
+        return st
 
 
 def append_round(session: dict, user_text: str, reply_text: str):
@@ -125,22 +131,32 @@ def parse_marker_into(session: dict, reply: str):
     """
     lines = reply.rstrip().splitlines()
     if not lines:
+        session["marker_ok"] = False
         return reply, False
-    # 管理员指令（节点②复测裁决 2）：回看最后 3 个非空行，命中【已纳入】即剥离该行（不论倒数第几行）
-    tail = [ln for ln in lines if ln.strip()][-3:]
-    marker_line = None
-    for ln in reversed(tail):
-        if _MARKER_RE.search(ln):
-            marker_line = ln
+    # 标记可能在文本任意位置（多轮工具调用时模型会在工具前写一次）：取最后一次出现，兼容 <span> 包装
+    idx = None
+    for i in range(len(lines) - 1, -1, -1):
+        if "【已纳入】" in lines[i] and "=" in lines[i]:
+            idx = i
             break
-    if marker_line is None:
+    if idx is None:
+        session["marker_ok"] = False
         return reply, False
-    m = _MARKER_RE.search(marker_line)
-    idx = len(lines) - 1 - lines[::-1].index(marker_line)  # 最后一次出现的位置
-    body = "\n".join(lines[:idx] + lines[idx + 1:]).rstrip()  # 剥离该行，其余保留；末尾多余空行去掉
+    m = _MARKER_LINE_RE.search(lines[idx])
+    if m is None:
+        session["marker_ok"] = False
+        return reply, False
+    payload = re.sub(r"</span>\s*$", "", m.group(1))
+    new_lines = list(lines)
+    cleaned = lines[idx][:m.start()].rstrip()
+    if cleaned:
+        new_lines[idx] = cleaned  # 标记与同句正文同行时保留前文
+    else:
+        del new_lines[idx]
+    body = "\n".join(new_lines).rstrip()  # 剥离标记，其余保留；末尾多余空行去掉
     state = session["state"]
-    ok = False
-    for pair in m.group(1).split("；"):
+    ok = True  # 标记行存在即合规（寒暄轮全 null 也为合法标记，state 不变）
+    for pair in payload.split("；"):
         if "=" not in pair:
             continue
         k, v = pair.split("=", 1)
@@ -163,5 +179,9 @@ def parse_marker_into(session: dict, reply: str):
         elif k == "目标":
             state["target"] = v
         elif k == "测评":
-            state["assessment"] = {"done": True, "answered": 0, "types": v}
+            prev = state.get("assessment") or {}
+            if prev.get("done") and prev.get("answered"):
+                continue  # 后端已结算：保留 answered 与规范 types，不被模型标记覆盖
+            state["assessment"] = {"done": True, "answered": prev.get("answered", 0), "types": v}
+    session["marker_ok"] = ok
     return body, ok

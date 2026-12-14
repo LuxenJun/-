@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>数据样例 · 职途罗盘</title>
+<title>数据样例 · TY2026-031 职途罗盘</title>
 <style>
 :root{--ink:#1f2733;--sub:#5b6472;--line:#e4e8ee;--brand:#1a56db;--brand-ink:#123c9e;--bg:#f7f9fc;--card:#ffffff}
 *{box-sizing:border-box;margin:0;padding:0}
@@ -41,12 +41,29 @@ footer{margin-top:40px;border-top:1px solid var(--line);background:#fff;padding:
   section{padding:14px}
   table{font-size:13px}
 }
+/* 数据明细与下载（2026-12-14 追加） */
+.pvnote{font-size:14px;color:var(--sub);margin-bottom:12px}
+details.pv{background:var(--card);border:1px solid var(--line);border-radius:12px;margin-bottom:12px;overflow:hidden}
+details.pv>summary{cursor:pointer;padding:14px 20px;font-size:15px;font-weight:600;list-style:none;display:flex;justify-content:space-between;align-items:center;gap:10px}
+details.pv>summary::-webkit-details-marker{display:none}
+details.pv>summary::after{content:"展开";color:var(--brand);font-size:13px;font-weight:500;flex-shrink:0}
+details.pv[open]>summary::after{content:"收起"}
+details.pv>summary .cnt{color:var(--sub);font-size:12.5px;font-weight:400}
+.tblwrap{max-height:440px;overflow:auto;border-top:1px solid var(--line)}
+.tblwrap table{margin:0}
+.tblwrap th{position:sticky;top:0;z-index:1}
+.dlbox{display:flex;flex-wrap:wrap;align-items:center;gap:12px}
+.dlbtn{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 20px;background:var(--brand);color:#fff;font-size:14.5px;font-weight:600;border-radius:10px}
+.dlmeta{font-size:13px;color:var(--sub)}
+@media (max-width:600px){
+  details.pv>summary{padding:12px 14px}
+}
 </style>
 </head>
 <body>
 <header>
   <div class="wrap nav">
-    <a class="logo" href="index.html">职途罗盘<span class="dot">·</span></a>
+    <a class="logo" href="index.html">TY2026-031 职途罗盘<span class="dot">·</span></a>
     <a class="link" href="about.html">数据与边界</a>
   </div>
 </header>
@@ -113,13 +130,82 @@ footer{margin-top:40px;border-top:1px solid var(--line);background:#fff;padding:
     <span class="src">出处：<b>kb3_兴趣映射库/RIASEC映射与题库.md</b></span>
   </section>
 
+  <h2>数据明细（部分预览，点击展开）</h2>
+  <p class="pvnote">以下为知识库 142 个文件中的 3 个文件的预览（方向分布表、专业索引、兴趣题库），内容直接读取原始文件；其余分片文件请通过下方下载包查看完整版。</p>
+
+  <details class="pv" id="pv-dir">
+    <summary><span>岗位方向分布<span class="cnt">（48 行 = 47 个方向 + 其他/未分类）</span></span></summary>
+    <div class="tblwrap"><table id="tbl-dir"></table></div>
+  </details>
+  <details class="pv" id="pv-major">
+    <summary><span>专业索引<span class="cnt">（89 个专业）</span></span></summary>
+    <div class="tblwrap"><table id="tbl-major"></table></div>
+  </details>
+  <details class="pv" id="pv-quiz">
+    <summary><span>兴趣题库<span class="cnt">（36 题，RIASEC 六型每型 6 题）</span></span></summary>
+    <div class="tblwrap"><table id="tbl-quiz"></table></div>
+  </details>
+
+  <h2>下载知识库</h2>
+  <section>
+    <div class="dlbox">
+      <a class="dlbtn" href="download/zhitu_kb.zip" download="职途罗盘_知识库_20261214.zip">下载完整知识库（ZIP）</a>
+      <span class="dlmeta">142 个文件 · 约 279 KB · UTF-8 Markdown / CSV</span>
+    </div>
+    <p>包含三库全部文件：库1（89 个专业分片）、库2（41 个分片文件 + 方向分布 + 技能词频）、库3（36 题题库 + 簇方向映射），以及根目录 <code>00_使用说明.md</code> 与 <code>README.md</code>。</p>
+    <span class="src">数据快照：<b>2026-11</b> · 去敏后的公开招聘信息与专业公开信息</span>
+  </section>
+
   <div class="cta"><a href="chat.html">开始对话</a></div>
 </main>
 
 <footer>
   <div class="wrap">
-    <p>职途罗盘 · 数据样例为知识库实物节选，口径唯一来源为 kb_upload/00_使用说明.md；本作品按大赛要求匿名提交。</p>
+    <p>TY2026-031 职途罗盘 · 数据样例为知识库实物节选，口径唯一来源为 kb_upload/00_使用说明.md；本作品按大赛要求匿名提交。</p>
   </div>
 </footer>
+<script>
+(function () {
+  function esc(s) {
+    return String(s == null ? "" : s).replace(/[&<>"]/g, function (ch) {
+      return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[ch];
+    });
+  }
+  function parseCsv(text) {
+    return text.replace(/^﻿/, "").split(/\r?\n/).filter(function (l) { return l.trim(); }).map(function (l) {
+      return l.split(",").map(function (c) { return c.trim().replace(/^"|"$/g, ""); });
+    });
+  }
+  function fillTable(id, rows) {
+    var tbl = document.getElementById(id);
+    if (!tbl || rows.length < 2) return;
+    var h = "<thead><tr>" + rows[0].map(function (c) { return "<th>" + esc(c) + "</th>"; }).join("") + "</tr></thead><tbody>";
+    rows.slice(1).forEach(function (r) {
+      h += "<tr>" + r.map(function (c) { return "<td>" + esc(c) + "</td>"; }).join("") + "</tr>";
+    });
+    tbl.innerHTML = h + "</tbody>";
+  }
+  function fail(id) {
+    var t = document.getElementById(id);
+    if (t && !t.querySelector("td")) t.innerHTML = "<tbody><tr><td>明细加载失败，可直接下载完整知识库查看。</td></tr></tbody>";
+  }
+  fetch("data/方向分布.csv").then(function (r) { if (!r.ok) throw 0; return r.text(); })
+    .then(function (t) { fillTable("tbl-dir", parseCsv(t)); })
+    .catch(function () { fail("tbl-dir"); });
+  fetch("data/专业索引.csv").then(function (r) { if (!r.ok) throw 0; return r.text(); })
+    .then(function (t) { fillTable("tbl-major", parseCsv(t).map(function (r) { return r.slice(0, 2); })); })
+    .catch(function () { fail("tbl-major"); });
+  fetch("data/RIASEC映射与题库.md").then(function (r) { if (!r.ok) throw 0; return r.text(); })
+    .then(function (t) {
+      var rows = [["题号", "题目", "维度"]];
+      t.split(/\r?\n/).forEach(function (l) {
+        var m = l.match(/^\|\s*([RIASEC]\d+)\s*\|\s*(.+?)\s*\|\s*(.+?)\s*\|/);
+        if (m) rows.push([m[1], m[2], m[3]]);
+      });
+      fillTable("tbl-quiz", rows);
+    })
+    .catch(function () { fail("tbl-quiz"); });
+})();
+</script>
 </body>
 </html>
