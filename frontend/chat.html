@@ -384,7 +384,7 @@ header{border-bottom:1px solid var(--line);background:#fff;flex:none}
   function nearBottom() {
     return messagesEl.scrollHeight - messagesEl.scrollTop - messagesEl.clientHeight < 80;
   }
-  function autoScroll() { if (nearBottom()) { messagesEl.scrollTop = messagesEl.scrollHeight; } }
+  function autoScroll() { if (nearBottom()) { messagesEl.scrollTop = messagesEl.scrollHeight; } syncJumpLatest(); }  // v1.38：内容增长（生成中上翻回看）不经 scroll 事件，随渲染同步刷新回底钮显隐
 
   var userCount = 0;
 
@@ -1913,7 +1913,7 @@ header{border-bottom:1px solid var(--line);background:#fff;flex:none}
   function syncJumpLatest() {
     if (!jumpLatest) { return; }
     var gap = messagesEl.scrollHeight - messagesEl.scrollTop - messagesEl.clientHeight;
-    jumpLatest.classList.toggle("show", gap > messagesEl.clientHeight * 1.05);
+    jumpLatest.classList.toggle("show", gap > 80);  // v1.38：阈值 1.05×视口→80px，对齐 nearBottom 口径（ChatGPT 形态：上翻即出现，生成中同样可见）
   }
   if (jumpLatest) {
     jumpLatest.addEventListener("click", function () {
