@@ -246,3 +246,46 @@ def complete_marker(system: str, history: list, user_text: str, injected_note: s
     )})
     data = _post(messages, tools=None)
     return (data["choices"][0]["message"].get("content") or "").strip()
+
+
+# ---------- v1.25 P1 识图（需求文档 v4 §2.4；调用格式按官方 API Reference 核实 2026-12-17） ----------
+
+_VISION_MODEL = os.environ.get("COMPASS_VISION_MODEL", "deepseek-flash")
+
+
+def describe_image(b64: str, mime: str) -> str:
+    """单次调用把图片转为中文文字描述（非流式、关思考：预处理用途，快且省）。
+
+    格式依据官方 Chat Completions API：user content 为分段数组，image_url.url 支持
+    data:image/...;base64,...（JPEG/PNG/GIF/WebP）；模型 deepseek-flash——实验视觉名
+    deepseek-v4-flash-vision-exp 已退役、由 flash 承接（官方文档原文口径）。
+    """
+    payload = {
+        "model": _VISION_MODEL,
+        "messages": [{
+            "role": "user",
+            "content": [
+                {"type": "image_url", "image_url": {"url": f"data:{mime};base64,{b64}"}},
+                {"type": "text", "text": "请用中文客观描述这张图片的内容：若含文字（如课程表、成绩单、"
+                                        "证书、聊天截图、海报），逐段转写出来；若是场景照片，说明主体与场景；"
+                                        "只输出描述本身，不要寒暄、不要复述指令。"},
+            ],
+        }],
+        "thinking": {"type": "disabled"},
+        "max_tokens": 2000,
+    }
+    try:
+        resp = httpx.post(API_URL, json=payload,
+                          headers={"Authorization": f"Bearer {require_key()}"},
+                          timeout=httpx.Timeout(90.0))
+    except (httpx.TimeoutException, httpx.TransportError) as e:
+        raise ChatUnavailable(f"deepseek vision failed: {type(e).__name__}") from e
+    if resp.status_code >= 500:
+        raise ChatUnavailable(f"deepseek vision {resp.status_code}")
+    if resp.status_code == 401:
+        raise RuntimeError("DEEPSEEK_API_KEY 无效或未授权（HTTP 401）")
+    resp.raise_for_status()
+    msg = ((resp.json().get("choices") or [{}])[0].get("message") or {})
+    if msg.get("refusal"):  # 官方字段：图片未过内容安全时点名拒绝
+        raise ChatUnavailable("image refused by content filter")
+    return msg.get("content") or ""

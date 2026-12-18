@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""职途罗盘 · 会话管理（spec §5.4：进程内 dict + 12 轮滑动窗口 + 状态标记；v1.8 快照与回退）"""
+"""职途罗盘 · 会话管理（spec §5.4：进程内 dict + 24 轮滑动窗口 + 状态标记；v1.8 快照与回退）"""
 import copy
 import re
 import threading
@@ -8,7 +8,7 @@ import uuid
 _SESSIONS: dict = {}
 _LOCK = threading.Lock()
 
-MAX_ROUNDS = 12  # 一问一答为 1 轮
+MAX_ROUNDS = 24  # 一问一答为 1 轮（v1.21：12→24，管理员拍板 2026-12-17）
 
 _MARKER_RE = re.compile(r"【已纳入】(.+)")
 _MARKER_LINE_RE = re.compile(r"(?:<span[^>]*>\s*)?【已纳入】(.*)$")
@@ -93,7 +93,7 @@ def view_state(session_id: str):
 
 
 def append_round(session: dict, user_text: str, reply_text: str):
-    """追加一问一答并维持 12 轮滑动窗口；v1.8：发出前存 state 快照（回退用）。"""
+    """追加一问一答并维持 24 轮滑动窗口；v1.8：发出前存 state 快照（回退用）。"""
     session["snapshots"].append(copy.deepcopy(session["state"]))
     session["history"].append({"role": "user", "content": user_text})
     session["history"].append({"role": "assistant", "content": reply_text})
@@ -179,9 +179,72 @@ def parse_marker_into(session: dict, reply: str):
         elif k == "目标":
             state["target"] = v
         elif k == "测评":
+            if (session.get("quiz") or {}).get("active"):
+                continue  # v1.34：测评进行中——assessment 由状态机托管，模型标记「测评=已做…」不得覆盖（防已做污染把状态锁死）
             prev = state.get("assessment") or {}
             if prev.get("done") and prev.get("answered"):
                 continue  # 后端已结算：保留 answered 与规范 types，不被模型标记覆盖
             state["assessment"] = {"done": True, "answered": prev.get("answered", 0), "types": v}
     session["marker_ok"] = ok
     return body, ok
+
+
+# ---------- v1.23 组合 2：会话落盘（跨重启续聊；磁盘是内存底稿，仅重启时读回） ----------
+
+import json as _json  # noqa: E402
+import os as _os  # noqa: E402
+import time as _time  # noqa: E402
+
+# COMPASS_DATA_DIR 可覆盖数据目录（部署/自检隔离用）；默认 backend/data
+_DATA_DIR = _os.environ.get("COMPASS_DATA_DIR") or _os.path.join(
+    _os.path.dirname(_os.path.abspath(__file__)), "data")
+_PERSIST_PATH = _os.path.join(_DATA_DIR, "sessions.json")
+_PERSIST_VERSION = 1
+
+
+def persist_all():
+    """v1.23：把 _SESSIONS 全量落盘（原子写）。任何会话变更入口的收尾处调用。
+
+    - 锁内深拷贝快照、锁外写文件：写盘不占 _LOCK；append_round 等无锁路径的
+      并发变更最多让快照相差半轮（低流量可接受，v4 §5 已知限制）。
+    - 原子写：先写 .tmp 再 os.replace（Windows 原子覆盖）——防写一半断电留坏文件。
+    """
+    _os.makedirs(_DATA_DIR, exist_ok=True)
+    with _LOCK:
+        snapshot = copy.deepcopy(_SESSIONS)
+    tmp = _PERSIST_PATH + ".tmp"
+    with open(tmp, "w", encoding="utf-8") as f:
+        _json.dump({"version": _PERSIST_VERSION, "sessions": snapshot}, f, ensure_ascii=False)
+    _os.replace(tmp, _PERSIST_PATH)
+
+
+def load_all():
+    """v1.23：启动时读回落盘会话。返回恢复的会话数；文件损坏/版本不符返回 -1。
+
+    容错策略：坏文件改名 .corrupt-<时间戳> 留证、服务从空启动——
+    绝不让历史数据问题阻止服务起来。单会话缺关键字段的跳过不拖垮整体。
+    """
+    if not _os.path.exists(_PERSIST_PATH):
+        return 0
+    try:
+        with open(_PERSIST_PATH, "r", encoding="utf-8") as f:
+            payload = _json.load(f)
+        if (not isinstance(payload, dict)
+                or payload.get("version") != _PERSIST_VERSION
+                or not isinstance(payload.get("sessions"), dict)):
+            raise ValueError("unsupported persist layout")
+        recovered = 0
+        with _LOCK:
+            _SESSIONS.clear()
+            for sid, sess in payload["sessions"].items():
+                if isinstance(sess, dict) and "state" in sess and "history" in sess:
+                    _SESSIONS[sid] = sess
+                    recovered += 1
+        return recovered
+    except Exception:
+        backup = _PERSIST_PATH + ".corrupt-" + _time.strftime("%Y%m%d-%H%M%S")
+        try:
+            _os.replace(_PERSIST_PATH, backup)
+        except Exception:
+            pass
+        return -1

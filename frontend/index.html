@@ -10,27 +10,38 @@
 *{box-sizing:border-box;margin:0;padding:0}
 html{-webkit-text-size-adjust:100%}
 body{font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei","Segoe UI",sans-serif;color:var(--ink);background:var(--bg);line-height:1.7;overflow-x:hidden}
-a{color:var(--brand);text-decoration:none}
+a{color:var(--brand);text-decoration:none;transition:color .15s ease}
+a:hover{text-decoration:underline;text-underline-offset:3px;color:var(--brand-ink)}
 .wrap{max-width:960px;margin:0 auto;padding:0 20px}
 header{border-bottom:1px solid var(--line);background:#fff}
 .nav{display:flex;align-items:center;justify-content:space-between;height:56px}
 .logo{font-weight:700;font-size:18px;color:var(--ink)}
 .logo .dot{color:var(--brand)}
 .nav a.link{color:var(--sub);font-size:14px;min-height:44px;display:inline-flex;align-items:center;padding:0 4px}
-.hero{padding:56px 0 32px;text-align:center}
+.nav-links{display:flex;gap:2px}
+.hero{padding:56px 0 0;text-align:center}
 .hero h1{font-size:clamp(26px,5vw,40px);letter-spacing:.02em}
 .hero .tag{margin-top:14px;font-size:clamp(15px,2.4vw,18px);color:var(--sub)}
-.stats{display:flex;flex-wrap:wrap;justify-content:center;gap:12px;margin:28px 0 8px}
-.stat{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px 22px;min-width:150px}
-.stat b{display:block;font-size:22px;color:var(--brand-ink);font-variant-numeric:tabular-nums}
-.stat span{font-size:13px;color:var(--sub)}
-.sec{padding:36px 0 8px}
-.sec h2{font-size:20px;margin-bottom:18px}
+.hero-cta{margin-top:26px}
+.hero-cta a{display:inline-flex;align-items:center;justify-content:center;min-height:52px;min-width:220px;background:var(--brand);color:#fff;font-size:17px;font-weight:600;border-radius:10px;padding:0 28px;box-shadow:0 1px 2px rgba(31,39,51,.18),0 6px 16px rgba(26,86,219,.22);transition:box-shadow .15s ease,transform .15s ease}
+.hero-cta a:hover{transform:translateY(-1px);box-shadow:0 2px 4px rgba(31,39,51,.18),0 10px 24px rgba(26,86,219,.28)}
+.hero-cta a:active{opacity:.85;transform:none}
+.stats{display:flex;flex-wrap:wrap;justify-content:center;gap:12px;margin:24px 0 8px}
+.stat{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px 22px;min-width:150px;display:flex;align-items:center;gap:10px;text-align:left}
+.stat .stat-t{min-width:0}
+.stat svg{flex:none;color:var(--brand);width:22px;height:22px}
+.stat b{display:block;font-size:22px;line-height:1.2;color:var(--brand-ink);font-variant-numeric:tabular-nums}
+.stat span{display:block;font-size:13px;color:var(--sub);line-height:1.35}
+.sec{padding:48px 0 0}
+.sec h2{font-size:20px;margin-bottom:16px}
 .cards{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
 .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:22px}
 .card h3{font-size:16px;margin-bottom:8px}
 .card p{font-size:14px;color:var(--sub)}
-.card .no{display:inline-block;font-size:13px;color:var(--brand);font-weight:600;margin-bottom:6px}
+.card .no{display:inline-block;font-size:13px;color:var(--brand);font-weight:600;margin-bottom:6px;letter-spacing:.04em}
+.card .no i{font-style:normal;display:inline-block;width:20px;height:20px;border:1px solid currentColor;border-radius:50%;text-align:center;line-height:20px;font-size:12px;margin-right:6px;vertical-align:-3px}
+.card:hover{border-color:#cdd7e6}
+.card:hover .no{opacity:.85}
 .samples{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:24px 0;overflow:hidden}
 .samples h2{margin-left:22px}
 .marquee{overflow:hidden;position:relative;padding:10px 0;-webkit-mask-image:linear-gradient(90deg,transparent,#000 4%,#000 96%,transparent);mask-image:linear-gradient(90deg,transparent,#000 4%,#000 96%,transparent)}
@@ -48,17 +59,78 @@ header{border-bottom:1px solid var(--line);background:#fff}
   .mq-item{margin-right:0}
   .mq-dupe{display:none}
 }
-.cta{margin:44px 0 8px;text-align:center}
-.cta a{display:inline-flex;align-items:center;justify-content:center;min-height:52px;min-width:220px;background:var(--brand);color:#fff;font-size:17px;font-weight:600;border-radius:10px;padding:0 28px}
+.cta{margin:48px 0 0;text-align:center}
+.cta a{display:inline-flex;align-items:center;justify-content:center;min-height:46px;min-width:200px;background:var(--card);color:var(--brand-ink);font-size:15px;font-weight:600;border:1px solid var(--brand);border-radius:10px;padding:0 26px}
+.cta a:hover{background:#fff;box-shadow:0 2px 8px rgba(26,86,219,.14)}
 .cta a:active{opacity:.85}
 .cta .hint{margin-top:10px;font-size:13px;color:var(--sub)}
-footer{margin-top:56px;border-top:1px solid var(--line);background:#fff;padding:28px 0;font-size:13px;color:var(--sub)}
+footer{margin-top:48px;border-top:1px solid var(--line);background:#fff;padding:28px 0;font-size:13px;color:var(--sub)}
 footer p{margin-bottom:6px}
 @media (max-width:600px){
-  .cards{grid-template-columns:1fr}
-  .hero{padding:36px 0 24px}
+  .cards{grid-template-columns:1fr;gap:12px}
+  .hero{padding:36px 0 0}
   body{font-size:14px}
-  .stat{min-width:calc(50% - 6px);flex:1 1 calc(50% - 6px)}
+  .stat{min-width:calc(50% - 6px);flex:1 1 calc(50% - 6px);padding:10px 14px}
+  .stat svg{width:18px;height:18px}
+  .sec{padding:32px 0 0}
+  .sec h2{margin-bottom:12px}
+  .hero-cta a{min-width:0;width:100%;max-width:360px}
+  .cta{margin:32px 0 0}
+  footer{margin-top:32px}
+  .wrap{padding:0 16px}
+}
+/* ===== 新用户全屏引导层（需求文档 v3 · v1.22 宽幅横排版）===== */
+.tour-mask{position:fixed;inset:0;z-index:999;background:rgba(31,39,51,.55);backdrop-filter:blur(2px);display:flex;align-items:center;justify-content:center;padding:16px}
+.tour-mask[hidden]{display:none}
+.tour-dialog{width:min(920px,100%);background:var(--card);border:1px solid var(--line);border-radius:16px;padding:28px;display:flex;flex-direction:column;max-height:calc(100vh - 32px)}
+.tour-dialog:focus{outline:none}
+.tour-top{display:flex;align-items:center;justify-content:space-between}
+.tour-step{font-size:13px;color:var(--sub);font-variant-numeric:tabular-nums}
+.tour-skip{font-size:14px;color:var(--sub);background:none;border:0;min-height:44px;padding:0 4px;cursor:pointer;font-family:inherit}
+.tour-skip:hover{color:var(--brand)}
+.tour-panels{display:grid;margin-top:8px;flex:1;min-height:0}
+.tour-panel{grid-area:1/1;opacity:0;visibility:hidden;transform:translateX(28px);transition:opacity .24s ease,transform .24s ease,visibility .24s;overflow-y:auto;padding:2px;display:grid;grid-template-columns:1fr;gap:16px;align-items:start}
+.tour-panel.is-active{opacity:1;visibility:visible;transform:none}
+.tour-art{width:100%;background:var(--bg);border-radius:12px;padding:14px;display:flex;align-items:center;justify-content:center}
+.tour-art svg{width:min(620px,100%);height:auto}
+.tour-shot{width:100%;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:#fff}
+.tour-bar{height:30px;display:flex;align-items:center;gap:6px;padding:0 12px;background:var(--bg);border-bottom:1px solid var(--line)}
+.tour-bar i{width:9px;height:9px;border-radius:50%;flex:none}
+.tour-bar i:nth-child(1){background:#ff5f57}
+.tour-bar i:nth-child(2){background:#febc2e}
+.tour-bar i:nth-child(3){background:#28c840}
+.tour-bar span{font-size:11px;color:var(--sub);margin-left:4px}
+.tour-shot img{display:block;width:100%;height:auto}
+.tour-eyebrow{font-size:13px;font-weight:600;color:var(--brand);letter-spacing:.04em;text-align:center}
+.tour-title{font-size:22px;margin:6px 0 10px;text-align:center}
+.tour-formula{font-size:15px;font-weight:700;color:var(--brand-ink);margin-bottom:12px;text-align:center}
+.tour-body{font-size:14px;color:var(--sub);text-align:center}
+.tour-list{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:14px}
+.tour-item{background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:12px 14px;display:flex;flex-direction:column;gap:3px;text-align:left}
+.tour-item b{font-size:15px}
+.tour-item span{font-size:13px;color:var(--sub)}
+.tour-bottom{margin-top:16px}
+.tour-dots{display:flex;justify-content:center;gap:6px;margin-bottom:14px}
+.tour-dot{width:24px;height:24px;border:0;padding:8px;background:transparent;cursor:pointer}
+.tour-dot::before{content:"";display:block;width:8px;height:8px;border-radius:4px;background:var(--line);transition:width .24s ease,background .24s ease,box-shadow .24s ease}
+.tour-dot.is-on::before{width:20px;background:var(--brand);box-shadow:0 0 0 3px rgba(26,86,219,.18)}
+.tour-nav{display:flex;gap:10px;justify-content:flex-end}
+.tour-btn{min-height:44px;min-width:120px;padding:0 20px;border-radius:10px;cursor:pointer;font-family:inherit;font-size:15px;font-weight:600;border:0;background:var(--brand);color:#fff}
+.tour-btn:active{opacity:.85}
+.tour-btn.ghost{background:var(--card);border:1px solid var(--line);color:var(--sub)}
+@media (max-width:720px){
+  .tour-mask{backdrop-filter:none}
+  .tour-dialog{padding:18px}
+  .tour-art.tour-art-svg{display:none}
+  .tour-list{grid-template-columns:1fr}
+  .tour-shot img{max-height:170px;object-fit:cover;object-position:top}
+  .tour-nav{justify-content:space-between}
+  .tour-btn{min-width:0;flex:1}
+  .tour-btn.ghost{flex:0 0 auto}
+}
+@media (prefers-reduced-motion:reduce){
+  .tour-panel{transition:none}
+  .tour-dot::before{transition:none}
 }
 </style>
 </head>
@@ -66,28 +138,32 @@ footer p{margin-bottom:6px}
 <header>
   <div class="wrap nav">
     <div class="logo">TY2026-031 职途罗盘<span class="dot">·</span></div>
-    <a class="link" href="about.html">数据与边界</a>
+    <div class="nav-links">
+      <a class="link" href="?tour=1">了解本站</a>
+      <a class="link" href="about.html">数据与边界</a>
+    </div>
   </div>
 </header>
 
 <main class="wrap">
   <section class="hero">
     <h1>TY2026-031 职途罗盘</h1>
-    <p class="tag">基于真实招聘数据的职业方向定位助手——把专业课程、市场要求与你的兴趣对到一起。</p>
+    <p class="tag">学了一堆课，不知道以后能做什么？别猜——把专业课程、10 万条真实校招要求与你的兴趣对到一起再回答。</p>
     <div class="stats">
-      <div class="stat"><b>117,568</b><span>条校招/实习 JD</span></div>
-      <div class="stat"><b>89</b><span>个本科专业课程库</span></div>
-      <div class="stat"><b>47</b><span>个岗位方向（40 个有独立分片）</span></div>
-      <div class="stat"><b>三库可溯源</b><span>每个结论有出处</span></div>
+      <div class="stat"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="4" rx="1"></rect><path d="M5 8v11a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8"></path><path d="M9 12h6"></path></svg><span class="stat-t"><b>117,568</b><span>条校招/实习 JD</span></span></div>
+      <div class="stat"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"></path><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"></path></svg><span class="stat-t"><b>89</b><span>个本科专业课程库</span></span></div>
+      <div class="stat"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76"></polygon></svg><span class="stat-t"><b>47</b><span>个岗位方向（40 个有独立分片）</span></span></div>
+      <div class="stat"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"></path></svg><span class="stat-t"><b>三库可溯源</b><span>每个结论有出处</span></span></div>
     </div>
+    <div class="hero-cta"><a href="chat.html">开始对话 · 免登录</a></div>
   </section>
 
   <section class="sec">
     <h2>它能帮你回答三个问题</h2>
     <div class="cards">
-      <div class="card"><span class="no">问题一</span><h3>我学的东西能做什么</h3><p>把你的专业课程翻译成能力证据，而不是一句"对口岗位"的空话。</p></div>
-      <div class="card"><span class="no">问题二</span><h3>市场上哪些方向适合我</h3><p>用 10.1 万条已归类的校招/实习 JD 的真实要求做匹配，数字全部可查证。</p></div>
-      <div class="card"><span class="no">问题三</span><h3>我还差什么</h3><p>逐条算出"已具备 / 部分具备 / 缺失"的技能差距，给出学习路径。</p></div>
+      <div class="card"><span class="no"><i>1</i>问题一</span><h3>我学的东西能做什么</h3><p>把你的专业课程翻译成能力证据，而不是一句"对口岗位"的空话。</p></div>
+      <div class="card"><span class="no"><i>2</i>问题二</span><h3>市场上哪些方向适合我</h3><p>用 10.1 万条已归类的校招/实习 JD 的真实要求做匹配，数字全部可查证。</p></div>
+      <div class="card"><span class="no"><i>3</i>问题三</span><h3>我还差什么</h3><p>逐条算出"已具备 / 部分具备 / 缺失"的技能差距，给出学习路径。</p></div>
     </div>
   </section>
 
@@ -114,11 +190,137 @@ footer p{margin-bottom:6px}
 
 <footer>
   <div class="wrap">
-    <p><strong>数据来源与边界</strong>：专业课程来自学校教务处与本科招生网专业介绍页（2026-11 采集）；岗位数据为公开招聘信息快照（2026-11，仅校招与实习，不含社招），每方向抽样 170–180 条任职要求；兴趣题库为 36 题结构化问答。所有结论仅为方向参考，非心理测评，不承诺就业结果。</p>
+    <p><strong>数据来源与边界</strong>：专业课程来自学校教务处与本科招生网专业介绍页（2026-11 采集）；岗位数据为公开招聘信息快照（2026-11，仅校招与实习，不含社招），技能出现率按每方向去重后全部任职要求全量统计；兴趣题库为 36 题结构化问答。所有结论仅为方向参考，非心理测评，不承诺就业结果。</p>
     <p><strong>匿名声明</strong>：本作品按大赛要求匿名提交，页面与数据不含任何个人身份信息。</p>
-    <p><a href="about.html">查看完整的数据说明与已知边界 →</a> · <a href="preview.html">数据样例</a></p>
+    <p><a href="about.html">查看完整的数据说明与已知边界 →</a> · <a href="preview.html">数据样例</a> · <a href="?tour=1">再看一遍新手引导</a></p>
   </div>
 </footer>
+
+<!-- ===== 新用户全屏引导层（需求文档 v3 · v1.22 宽幅横排版）===== -->
+<div class="tour-mask" id="tour" hidden>
+  <div class="tour-dialog" role="dialog" aria-modal="true" tabindex="-1" aria-labelledby="tour-title" aria-describedby="tour-desc">
+    <div class="tour-top">
+      <span class="tour-step" id="tour-step">1 / 4</span>
+      <button type="button" class="tour-skip" id="tour-skip">跳过</button>
+    </div>
+    <div class="tour-panels" id="tour-panels">
+      <section class="tour-panel is-active" role="group" aria-label="第 1 屏，这是什么">
+        <div class="tour-art tour-art-svg">
+          <svg viewBox="0 0 640 312" role="img" aria-label="三个圆环交叠，中心交集高亮，就是你的职业方向">
+            <clipPath id="tour-c1"><circle cx="255" cy="118" r="85"></circle></clipPath>
+            <clipPath id="tour-c2"><circle cx="385" cy="118" r="85"></circle></clipPath>
+            <circle cx="255" cy="118" r="85" fill="var(--brand)" opacity=".10"></circle>
+            <circle cx="255" cy="118" r="85" fill="none" stroke="var(--brand)" stroke-width="2"></circle>
+            <circle cx="385" cy="118" r="85" fill="var(--brand)" opacity=".10"></circle>
+            <circle cx="385" cy="118" r="85" fill="none" stroke="var(--brand)" stroke-width="2" opacity=".7"></circle>
+            <circle cx="320" cy="205" r="85" fill="var(--brand)" opacity=".10"></circle>
+            <circle cx="320" cy="205" r="85" fill="none" stroke="var(--brand)" stroke-width="2" opacity=".5"></circle>
+            <g clip-path="url(#tour-c2)"><g clip-path="url(#tour-c1)"><circle cx="320" cy="205" r="85" fill="var(--brand)" opacity=".38"></circle></g></g>
+            <text x="320" y="153" text-anchor="middle" font-size="14" font-weight="700" fill="var(--brand-ink)">你的方向</text>
+            <text x="255" y="18" text-anchor="middle" font-size="13" fill="var(--sub)">学校教了什么</text>
+            <text x="385" y="18" text-anchor="middle" font-size="13" fill="var(--sub)">市场要什么</text>
+            <text x="320" y="306" text-anchor="middle" font-size="13" fill="var(--sub)">你想做什么</text>
+          </svg>
+        </div>
+        <div class="tour-copy">
+          <p class="tour-eyebrow">TY2026-031 · 职途罗盘</p>
+          <h2 class="tour-title" id="tour-title">这是什么</h2>
+          <p class="tour-formula">学校教了什么 × 市场要什么 × 你想做什么</p>
+          <p class="tour-body" id="tour-desc">一个面向大学生的职业方向定位助手。用你的专业课程、真实招聘要求和你的兴趣做交叉匹配——告诉你适合哪些方向、还差什么技能、可以怎么补。</p>
+        </div>
+      </section>
+      <section class="tour-panel" role="group" aria-label="第 2 屏，数据从哪来，为什么可信">
+        <div class="tour-art tour-art-svg">
+          <svg viewBox="0 0 640 260" role="img" aria-label="三个数据源汇入匹配引擎，输出带出处的结论">
+            <rect x="40" y="34" width="176" height="52" rx="10" fill="none" stroke="var(--brand)" stroke-width="2"></rect>
+            <text x="128" y="56" text-anchor="middle" font-size="13" font-weight="700" fill="var(--sub)">岗位需求库</text>
+            <text x="128" y="75" text-anchor="middle" font-size="11" fill="var(--sub)">11.7 万条校招/实习 JD</text>
+            <rect x="40" y="104" width="176" height="52" rx="10" fill="none" stroke="var(--brand)" stroke-width="2" opacity=".75"></rect>
+            <text x="128" y="126" text-anchor="middle" font-size="13" font-weight="700" fill="var(--sub)">专业能力库</text>
+            <text x="128" y="145" text-anchor="middle" font-size="11" fill="var(--sub)">89 个专业课程映射</text>
+            <rect x="40" y="174" width="176" height="52" rx="10" fill="none" stroke="var(--brand)" stroke-width="2" opacity=".5"></rect>
+            <text x="128" y="196" text-anchor="middle" font-size="13" font-weight="700" fill="var(--sub)">兴趣题库</text>
+            <text x="128" y="215" text-anchor="middle" font-size="11" fill="var(--sub)">36 题结构化问答</text>
+            <path d="M216 60 C 250 80, 260 105, 272 118" fill="none" stroke="var(--sub)" stroke-width="2" stroke-dasharray="1 7" stroke-linecap="round"></path>
+            <path d="M216 130 L 272 130" fill="none" stroke="var(--sub)" stroke-width="2" stroke-dasharray="1 7" stroke-linecap="round"></path>
+            <path d="M216 200 C 250 180, 260 155, 272 142" fill="none" stroke="var(--sub)" stroke-width="2" stroke-dasharray="1 7" stroke-linecap="round"></path>
+            <circle cx="320" cy="130" r="48" fill="var(--brand)" opacity=".12"></circle>
+            <circle cx="320" cy="130" r="48" fill="none" stroke="var(--brand)" stroke-width="2.5"></circle>
+            <text x="320" y="135" text-anchor="middle" font-size="14" font-weight="700" fill="var(--brand-ink)">三库匹配</text>
+            <path d="M368 130 C 400 130, 420 130, 452 130" fill="none" stroke="var(--sub)" stroke-width="2" stroke-dasharray="1 7" stroke-linecap="round"></path>
+            <rect x="452" y="100" width="156" height="60" rx="10" fill="var(--brand)" opacity=".10"></rect>
+            <rect x="452" y="100" width="156" height="60" rx="10" fill="none" stroke="var(--brand)" stroke-width="2"></rect>
+            <text x="530" y="124" text-anchor="middle" font-size="13" font-weight="700" fill="var(--brand-ink)">带出处的结论</text>
+            <text x="530" y="143" text-anchor="middle" font-size="11" fill="var(--sub)">数字全部可查证</text>
+          </svg>
+        </div>
+        <div class="tour-copy">
+          <h3 class="tour-title">数据从哪来，为什么可信</h3>
+          <div class="tour-list">
+            <div class="tour-item"><b>11.7 万条真实 JD</b><span>2026-11 校招/实习公开招聘信息快照，不含社招</span></div>
+            <div class="tour-item"><b>89 个专业课程库</b><span>来自学校教务处与本科招生网专业介绍页（2026-11 采集）</span></div>
+            <div class="tour-item"><b>每条结论带出处</b><span>数字全部可查证；完整边界写在「数据与边界」页</span></div>
+          </div>
+          <p class="tour-body">不承诺就业结果，但每一条都查得到出处。</p>
+        </div>
+      </section>
+      <section class="tour-panel" role="group" aria-label="第 3 屏，怎么用">
+        <div class="tour-art">
+          <div class="tour-shot">
+            <div class="tour-bar"><i></i><i></i><i></i><span>职途罗盘 · 对话</span></div>
+            <img src="assets/tour-chat-preview.png" alt="桌面端真实对话界面：一句专业自述后，返回方向匹配、技能差距与数据出处">
+          </div>
+        </div>
+        <div class="tour-copy">
+          <h3 class="tour-title">怎么用 · 三步</h3>
+          <div class="tour-list">
+            <div class="tour-item"><b>① 直接开口</b><span>像聊天一样说情况：专业、兴趣、目标，怎么讲都行，首页示例点一下就能开始</span></div>
+            <div class="tour-item"><b>② 对话与测评</b><span>智能体会追问细节，带你做 36 题兴趣测评，每一步都可以跳过</span></div>
+            <div class="tour-item"><b>③ 拿到结果</b><span>方向推荐、技能差距、学习路径，每条结论都有数据出处</span></div>
+          </div>
+        </div>
+      </section>
+      <section class="tour-panel" role="group" aria-label="第 4 屏，规则与开始">
+        <div class="tour-art tour-art-svg">
+          <svg viewBox="0 0 640 260" role="img" aria-label="罗盘刻度盘，指针已指向出发方向">
+            <path d="M24 130 C 90 126, 150 134, 208 130" fill="none" stroke="var(--sub)" stroke-width="2" stroke-dasharray="1 7" stroke-linecap="round" opacity=".3"></path>
+            <path d="M432 130 C 490 134, 550 126, 616 130" fill="none" stroke="var(--sub)" stroke-width="2" stroke-dasharray="1 7" stroke-linecap="round" opacity=".3"></path>
+            <circle cx="320" cy="130" r="92" fill="none" stroke="var(--line)" stroke-width="2"></circle>
+            <circle cx="320" cy="130" r="82" fill="none" stroke="var(--brand)" stroke-width="10" opacity=".14" stroke-dasharray="2 8"></circle>
+            <path d="M320 38 L320 52" stroke="var(--sub)" stroke-width="2" stroke-linecap="round"></path>
+            <text x="320" y="30" text-anchor="middle" font-size="11" font-weight="700" fill="var(--sub)">N</text>
+            <path d="M320 130 L313 130 L320 104 L327 130 Z" fill="var(--brand)"></path>
+            <path d="M320 130 L313 130 L320 156 L327 130 Z" fill="var(--brand)" opacity=".35"></path>
+            <circle cx="320" cy="130" r="5" fill="var(--brand)" stroke="var(--card)" stroke-width="2"></circle>
+            <text x="320" y="252" text-anchor="middle" font-size="12" fill="var(--sub)">方向已就绪</text>
+          </svg>
+        </div>
+        <div class="tour-copy">
+          <h3 class="tour-title">三句话讲完规则</h3>
+          <div class="tour-list">
+            <div class="tour-item"><span>免登录，打开就能用</span></div>
+            <div class="tour-item"><span>每一步都可以跳过、可以纠正</span></div>
+            <div class="tour-item"><span>结论基于真实数据，只是方向参考，不承诺就业结果</span></div>
+          </div>
+        </div>
+      </section>
+    </div>
+    <div class="tour-bottom">
+      <div class="tour-dots" id="tour-dots">
+        <button type="button" class="tour-dot is-on" aria-label="第 1 屏"></button>
+        <button type="button" class="tour-dot" aria-label="第 2 屏"></button>
+        <button type="button" class="tour-dot" aria-label="第 3 屏"></button>
+        <button type="button" class="tour-dot" aria-label="第 4 屏"></button>
+      </div>
+      <div class="tour-nav">
+        <button type="button" class="tour-btn ghost" id="tour-prev" hidden>上一步</button>
+        <button type="button" class="tour-btn" id="tour-next">下一步</button>
+        <button type="button" class="tour-btn" id="tour-start" hidden>开始对话</button>
+        <button type="button" class="tour-btn ghost" id="tour-browse" hidden>先逛逛首页</button>
+      </div>
+    </div>
+  </div>
+</div>
 <script>
 (function () {
   var MQ = [
@@ -175,6 +377,105 @@ footer p{margin-bottom:6px}
       mq.addEventListener(ev, function () { mq.classList.remove("paused"); });
     });
   });
+})();
+</script>
+
+<script>
+/* ===== 全屏引导层 v1.20（需求文档 v3）· v1.36 触发策略改主动入口：取消首访自动弹，仅 ?tour=1（header「了解本站」/ footer 重看链接）显式触发 ===== */
+(function () {
+  var KEY = "compass_tour_done";
+  var qs = new URLSearchParams(location.search);
+
+  if (qs.get("notour") === "1") {                 // 旧参数兼容：写入记忆即退出（v1.35 起无自动弹，此参数仅保留兼容）
+    try { localStorage.setItem(KEY, "1"); } catch (e) {}
+    return;
+  }
+  var force = qs.get("tour") === "1";              // v1.36：仅显式触发（了解本站按钮 / 页脚重看入口）
+  if (!force) return;                               // 管理员拍板：不默认强制弹窗，引导改为主动入口，点一下才了解
+
+  var root = document.getElementById("tour");
+  if (!root) return;
+  var dialog = root.querySelector(".tour-dialog");
+  var panels = root.querySelectorAll(".tour-panel");
+  var stepEl = document.getElementById("tour-step");
+  var dots = root.querySelectorAll(".tour-dot");
+  var btnSkip = document.getElementById("tour-skip");
+  var btnPrev = document.getElementById("tour-prev");
+  var btnNext = document.getElementById("tour-next");
+  var btnStart = document.getElementById("tour-start");
+  var btnBrowse = document.getElementById("tour-browse");
+  var bg = document.querySelectorAll("header, main, footer");
+  var TOTAL = panels.length, cur = 0;
+  var lastFocus = document.activeElement;
+  var prevOverflow = document.body.style.overflow;
+
+  function go(i) {                                  // 单一切换入口：按钮/方向键/指示点/轻扫共用
+    cur = Math.max(0, Math.min(TOTAL - 1, i));
+    panels.forEach(function (p, idx) { p.classList.toggle("is-active", idx === cur); });
+    dots.forEach(function (d, idx) { d.classList.toggle("is-on", idx === cur); });
+    stepEl.textContent = (cur + 1) + " / " + TOTAL;
+    var last = cur === TOTAL - 1;
+    btnPrev.hidden = cur === 0;
+    btnNext.hidden = last;
+    btnStart.hidden = !last;
+    btnBrowse.hidden = !last;
+  }
+  function finish() {                               // 跳过/先逛逛/ESC：写记忆 → 关层 → 还原
+    try { localStorage.setItem(KEY, "1"); } catch (e) {}
+    root.hidden = true;
+    document.body.style.overflow = prevOverflow;
+    bg.forEach(function (el) { el.inert = false; });
+    if (lastFocus && document.contains(lastFocus)) { try { lastFocus.focus(); } catch (e) {} }
+  }
+  function focusables() {                           // 层内当前可见可聚焦按钮（实时计算）
+    var list = [];
+    root.querySelectorAll("button").forEach(function (b) {
+      if (!b.hidden && b.offsetParent !== null) list.push(b);
+    });
+    return list;
+  }
+
+  btnSkip.addEventListener("click", finish);
+  btnPrev.addEventListener("click", function () { go(cur - 1); });
+  btnNext.addEventListener("click", function () { go(cur + 1); });
+  btnBrowse.addEventListener("click", finish);
+  btnStart.addEventListener("click", function () {
+    try { localStorage.setItem(KEY, "1"); } catch (e) {}
+    location.href = "chat.html";
+  });
+  dots.forEach(function (d, idx) { d.addEventListener("click", function () { go(idx); }); });
+
+  dialog.addEventListener("keydown", function (ev) {  // ←→ 切换 + Tab 焦点陷阱
+    if (ev.key === "ArrowLeft") { ev.preventDefault(); go(cur - 1); }
+    else if (ev.key === "ArrowRight") { ev.preventDefault(); go(cur + 1); }
+    else if (ev.key === "Tab") {
+      var f = focusables();
+      if (!f.length) return;
+      var first = f[0], last = f[f.length - 1];
+      if (ev.shiftKey && document.activeElement === first) { ev.preventDefault(); last.focus(); }
+      else if (!ev.shiftKey && document.activeElement === last) { ev.preventDefault(); first.focus(); }
+    }
+  });
+  document.addEventListener("keydown", function (ev) { // ESC 兑底（焦点意外在层外时也可退出）
+    if (ev.key === "Escape" && !root.hidden) { ev.preventDefault(); finish(); }
+  }, true);
+
+  var sx = 0, sy = 0;                                 // 触摸轻扫（D3）
+  dialog.addEventListener("touchstart", function (ev) {
+    sx = ev.touches[0].clientX; sy = ev.touches[0].clientY;
+  }, { passive: true });
+  dialog.addEventListener("touchend", function (ev) {
+    var dx = ev.changedTouches[0].clientX - sx;
+    var dy = ev.changedTouches[0].clientY - sy;
+    if (Math.abs(dx) > 40 && Math.abs(dy) < 40) { if (dx < 0) { go(cur + 1); } else { go(cur - 1); } }
+  }, { passive: true });
+
+  prevOverflow = document.body.style.overflow;        // 开层：锁滚动 + 背景收焦
+  root.hidden = false;
+  document.body.style.overflow = "hidden";
+  bg.forEach(function (el) { el.inert = true; });
+  go(0);
+  dialog.focus();
 })();
 </script>
 </body>
