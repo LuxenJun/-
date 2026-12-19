@@ -810,6 +810,32 @@ async def upload_file(request: _Request):
             "text": text, "truncated": truncated}
 
 
+# ---------- v1.48 报告拼装接口 ----------
+
+import report as _report_mod  # noqa: E402
+from datetime import datetime as _datetime  # noqa: E402
+
+
+@app.get("/api/report")
+def get_report(sid: str = None):
+    """返回职业定位报告 JSON。若 sid 缺失或无会话 → 404。"""
+    if not sid:
+        raise HTTPException(status_code=400, detail="missing session_id")
+    
+    try:
+        report_data = _report_mod.build_report(sid)
+        if "error" in report_data:
+            raise HTTPException(status_code=404, detail=report_data["error"])
+        
+        report_data["generated_at"] = _datetime.utcnow().isoformat() + "Z"
+        return report_data
+    except Exception as e:
+        if isinstance(e, HTTPException):
+            raise e
+        log.exception("report build error for %s: %s", sid, e)
+        raise HTTPException(status_code=500, detail="internal_error")
+
+
 # ---------- 同源静态托管（节点③：必须挂在所有 /api/* 路由定义之后，否则接口全 404）----------
 from fastapi.staticfiles import StaticFiles  # noqa: E402
 

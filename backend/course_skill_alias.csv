@@ -1,0 +1,43 @@
+课程关键词,技能,层级,备注
+程序设计基础,Python,partial,课程名未标注语言，按编程入门推断，待你确认
+程序设计基础,C++,partial,课程名未标注语言，按编程入门推断，待你确认
+程序设计基础,Java,partial,课程名未标注语言，按编程入门推断，待你确认
+程序设计语言,Python,partial,课程名未标注具体语言，待你确认
+程序设计语言,C++,partial,课程名未标注具体语言，待你确认
+程序设计语言,Java,partial,课程名未标注具体语言，待你确认
+面向对象程序设计,Java,partial,面向对象课常以 Java 授课，未点名则待确认
+面向对象程序设计,C++,partial,面向对象课常以 C++ 或 Java 授课，未点名则待确认
+数据库原理,SQL,partial,数据库课通常含 SQL，按课程推断，待你确认写过查询
+数据库原理,MySQL,partial,MySQL 是 SQL 的常见实现，按课程推断
+数据库系统原理,SQL,partial,数据库系统课通常含 SQL，按课程推断
+数据库原理与应用,SQL,partial,数据库应用课通常含 SQL，按课程推断
+数据库原理与应用,MySQL,partial,MySQL 是 SQL 的常见实现
+操作系统,Linux,partial,操作系统课不指定 Linux，待你确认用过 Linux 命令行
+计算机操作系统,Linux,partial,操作系统课不指定具体系统，待你确认
+网络操作系统,Linux,partial,网络 OS 课可能涉及 Linux，待你确认
+人工智能,大模型,partial,概论课不等于大模型技能，按课程相关推断
+人工智能导论,大模型,partial,AI 导论课不涉及大模型实战，待确认
+人工智能概论,大模型,partial,AI 概论课与大模型技能相关但不直接对应
+人工智能基础,大模型,partial,AI 基础课程推断，待你确认接触过大模型应用
+人工智能,LLM,partial,LLM 与大模型同义，同上
+人工智能导论,LLM,partial,LLM 是大语言模型，同上
+人工智能概论,LLM,partial,LLM 是大语言模型
+商业人工智能,大模型,partial,商业 AI 课程相关，待确认
+数据挖掘与机器学习,大模型,partial,ML 课程推断，大模型实战需专项
+网页,HTML,partial,网页类课通常含 HTML，待确认
+网页,CSS,partial,网页类课通常含 CSS，待确认
+脚本和网页技术,JavaScript,partial,脚本类课通常含 JavaScript，待确认
+新媒体网页制作,HTML,partial,网页制作课含 HTML，待确认
+新媒体网页制作,CSS,partial,网页制作课含 CSS
+新媒体网页制作,JavaScript,partial,网页制作课可能含 JavaScript
+概率论与数理统计,统计学,partial,数理统计是统计学基础，待确认应用能力
+概率统计,统计学,partial,概率统计课与统计学相关
+多元统计分析,统计学,partial,多元统计是统计学进阶
+概率论与数理统计,数据分析,partial,统计基础可支撑数据分析
+多元统计分析,数据分析,partial,多元统计分析直接相关
+软件需求工程,需求分析,partial,需求工程课与需求分析直接对应
+新媒体运营,内容运营,partial,新媒体运营课与内容运营直接相关
+影视后期合成,视频剪辑,partial,后期合成课与视频剪辑直接相关
+税法,税务,partial,税法课与税务技能直接相关
+机械制图与CAD,AutoCAD,partial,CAD 课通常用 AutoCAD，待确认
+广告设计,平面设计,partial,广告设计课与平面设计相关

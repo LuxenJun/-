@@ -1,0 +1,377 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>方向报告 · TY2026-031 职途罗盘</title>
+<link rel="icon" href="data:,">
+<style>
+:root{--ink:#1f2733;--sub:#5b6472;--line:#e4e8ee;--brand:#1a56db;--brand-ink:#123c9e;--bg:#f7f9fc;--card:#ffffff;--ok:#2a7a2a;--warn:#a15c00;--bad:#b42318}
+*{box-sizing:border-box;margin:0;padding:0}
+html{-webkit-text-size-adjust:100%}
+body{font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei","Segoe UI",sans-serif;color:var(--ink);background:var(--bg);line-height:1.65;overflow-x:hidden}
+a{color:var(--brand);text-decoration:none;transition:color .15s ease}
+a:hover{text-decoration:underline;text-underline-offset:3px;color:var(--brand-ink)}
+header{border-bottom:1px solid var(--line);background:#fff}
+.nav{display:flex;align-items:center;justify-content:space-between;height:52px;max-width:860px;margin:0 auto;padding:0 16px}
+.logo{font-weight:700;font-size:16px;color:var(--ink)}
+.logo:hover{text-decoration:none;color:var(--ink)}
+.nav .ops{display:flex;gap:14px;align-items:center}
+.nav .ops a{font-size:13px;color:var(--sub);display:inline-flex;align-items:center;gap:5px}
+.nav .ops a:hover{color:var(--brand-ink);text-decoration:none}
+.nav .ops svg{width:14px;height:14px}
+main{max-width:860px;margin:0 auto;padding:26px 16px 48px}
+.hero{padding:4px 2px 18px}
+.hero h1{font-size:26px;line-height:1.3;letter-spacing:.2px}
+.hero .sub{font-size:13px;color:var(--sub);margin-top:6px}
+.prog{display:flex;flex-wrap:wrap;gap:6px 16px;margin-top:14px;font-size:12.5px;color:var(--sub)}
+.prog .p{display:inline-flex;align-items:center;gap:6px}
+.prog .dot{width:8px;height:8px;border-radius:50%;border:1.5px solid #c2cad6;background:#fff;flex:none}
+.prog .p.on{color:var(--brand-ink);font-weight:600}
+.prog .p.on .dot{background:var(--brand);border-color:var(--brand)}
+.hint{margin-top:14px;padding:9px 13px;border:1px dashed #d5dbe6;border-radius:10px;background:#fff;font-size:12.5px;color:var(--sub)}
+.hint b{color:var(--ink);font-weight:600}
+.module{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:20px 22px;margin-bottom:16px}
+.m-head{display:flex;align-items:baseline;gap:10px;margin-bottom:14px}
+.m-no{font-size:11.5px;color:#9aa5b5;letter-spacing:1px;font-variant-numeric:tabular-nums}
+.m-title{font-size:16.5px;font-weight:700}
+.m-note{font-size:12px;color:var(--sub);margin-left:auto}
+.dir-name{font-size:24px;font-weight:700;line-height:1.35;letter-spacing:.2px}
+.dir-why{font-size:13.5px;color:var(--sub);margin-top:6px}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:0;margin-top:18px;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.kpi{padding:12px 14px 12px 0;border-right:1px solid var(--line)}
+.kpi:last-child{border-right:none}
+.kpi .v{font-size:19px;font-weight:700;font-variant-numeric:tabular-nums}
+.kpi .l{font-size:11.5px;color:var(--sub);margin-top:1px}
+.deg{margin-top:16px}
+.deg h3{font-size:12.5px;color:var(--sub);font-weight:600;margin-bottom:8px}
+.dg-row{display:flex;align-items:center;gap:10px;margin-bottom:6px;font-size:12.5px}
+.dg-n{flex:none;width:74px;color:var(--ink)}
+.dg-bar{flex:1;height:8px;border-radius:4px;background:#eef1f6;overflow:hidden}
+.dg-bar i{display:block;height:100%;border-radius:4px;background:#c9d6ee}
+.dg-row.top .dg-bar i{background:var(--brand)}
+.dg-p{flex:none;width:44px;text-align:right;color:var(--sub);font-variant-numeric:tabular-nums}
+.tiers{display:grid;grid-template-columns:1fr;gap:14px}
+.tier{border:1px solid var(--line);border-radius:11px;padding:12px 14px}
+.tier.have{background:#f6fbf6;border-color:#d6ebd4}
+.tier.partial{background:#fffbf2;border-color:#f0e2c6}
+.tier.miss{background:#fdf7f7;border-color:#f2d9d6}
+.tier-h{display:flex;align-items:center;gap:8px;font-size:13.5px;font-weight:700;margin-bottom:9px}
+.tier-h .n{font-size:11.5px;font-weight:600;color:var(--sub);background:#fff;border:1px solid var(--line);border-radius:999px;padding:0 7px;line-height:18px}
+.tier.have .tier-h{color:var(--ok)}
+.tier.partial .tier-h{color:var(--warn)}
+.tier.miss .tier-h{color:var(--bad)}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border:1px solid var(--line);border-radius:8px;background:#fff;font-size:12.5px;color:var(--ink)}
+.chip .pct{color:var(--sub);font-size:11.5px;font-variant-numeric:tabular-nums}
+.chip .via{color:#9aa5b5;font-size:11px}
+.tier-empty{font-size:12.5px;color:var(--sub);line-height:1.7}
+.timeline{position:relative;padding-left:16px}
+.timeline::before{content:"";position:absolute;left:3px;top:6px;bottom:6px;width:1.5px;background:var(--line)}
+.tl-item{position:relative;padding:0 0 14px 0}
+.tl-item:last-child{padding-bottom:0}
+.tl-item::before{content:"";position:absolute;left:-16px;top:7px;width:8px;height:8px;border-radius:50%;background:#fff;border:2px solid var(--brand)}
+.tl-when{font-size:11.5px;color:var(--sub);font-variant-numeric:tabular-nums;letter-spacing:.3px}
+.tl-what{font-size:13.5px;margin-top:1px}
+.ity{display:flex;flex-wrap:wrap;align-items:center;gap:8px 18px}
+.ity .big{display:flex;align-items:center;gap:8px}
+.ity .t{font-size:22px;font-weight:700;line-height:1}
+.ity .k{font-size:11.5px;color:var(--sub)}
+.ity .sep{width:1px;height:24px;background:var(--line)}
+footer{padding:6px 2px 0;font-size:11.5px;color:var(--sub);line-height:1.8}
+footer .fline{margin-top:2px}
+.state{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:28px 22px;text-align:center}
+.state h2{font-size:16px;margin-bottom:6px}
+.state p{font-size:13px;color:var(--sub);line-height:1.75}
+.state .acts{margin-top:16px;display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
+.btn{display:inline-flex;align-items:center;gap:6px;min-height:36px;padding:0 16px;border-radius:9px;border:1px solid var(--line);background:#fff;color:var(--ink);font-size:13px;font-family:inherit;cursor:pointer}
+.btn:hover{border-color:var(--brand);color:var(--brand-ink);text-decoration:none}
+.btn.primary{background:var(--brand);border-color:var(--brand);color:#fff;font-weight:600}
+.btn.primary:hover{background:var(--brand-ink);color:#fff}
+.sk{height:11px;border-radius:5px;background:#e9edf3;margin-bottom:10px;animation:skPulse 1.4s ease-in-out infinite}
+.sk.w1{width:38%}.sk.w2{width:72%}.sk.w3{width:54%}.sk.w4{width:88%}
+@keyframes skPulse{0%,100%{opacity:1}50%{opacity:.45}}
+[hidden]{display:none !important}
+@media (max-width:600px){
+  .nav{padding:0 12px}
+  main{padding:18px 12px 36px}
+  .module{padding:16px 15px}
+  .kpi{padding-right:10px}
+  .dir-name{font-size:21px}
+}
+</style>
+</head>
+<body>
+<header>
+  <div class="nav">
+    <a class="logo" href="index.html">TY2026-031 职途罗盘</a>
+    <div class="ops">
+      <a href="chat.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14L4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-2"/></svg>返回对话</a>
+      <a href="about.html">数据与边界</a>
+    </div>
+  </div>
+</header>
+
+<main>
+  <div id="loading" class="state">
+    <div class="sk w1" style="margin-left:auto;margin-right:auto"></div>
+    <div class="sk w4" style="margin-left:auto;margin-right:auto"></div>
+    <div class="sk w2" style="margin-left:auto;margin-right:auto"></div>
+  </div>
+
+  <div id="error" class="state" hidden>
+    <h2 id="err-title">报告加载失败</h2>
+    <p id="err-desc"></p>
+    <div class="acts">
+      <a class="btn primary" href="chat.html">回对话</a>
+      <button class="btn" type="button" id="retry">重新加载</button>
+    </div>
+  </div>
+
+  <div id="report" hidden></div>
+</main>
+
+<script>
+(function () {
+  "use strict";
+
+  var elLoading = document.getElementById("loading");
+  var elError = document.getElementById("error");
+  var elReport = document.getElementById("report");
+
+  function esc(s) {
+    return String(s == null ? "" : s)
+      .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;").replace(/'/g, "&#39;");
+  }
+
+  function num(n) {
+    var v = Number(n || 0);
+    return v.toLocaleString("zh-CN");
+  }
+
+  function pctWidth(p) {
+    var v = parseFloat(String(p == null ? "" : p));
+    if (!isFinite(v) || v <= 0) return 4;
+    return Math.max(4, Math.min(100, v));
+  }
+
+  function fmtTime(iso) {
+    if (!iso) return "未记录";
+    var d = new Date(iso);
+    if (isNaN(d.getTime())) return "未记录";
+    try { return d.toLocaleString("zh-CN", { hour12: false }); } catch (e) { return d.toISOString(); }
+  }
+
+  function fail(title, desc) {
+    elLoading.hidden = true;
+    elReport.hidden = true;
+    elError.hidden = false;
+    document.getElementById("err-title").textContent = title;
+    document.getElementById("err-desc").textContent = desc;
+  }
+
+  /* ---------- 取 sid：URL 调试参数优先，其次 localStorage ---------- */
+  var sid = "";
+  try {
+    var m = /[?&]sid=([^&]+)/.exec(location.search || "");
+    if (m) sid = decodeURIComponent(m[1]);
+    if (!sid) sid = localStorage.getItem("compass_session") || "";
+  } catch (e) { sid = ""; }
+
+  if (!sid) {
+    fail("还没有会话", "报告由对话内容拼装。先回对话说一句「我是软件工程专业的，想找后端方向」，再回来查看。");
+    return;
+  }
+
+  /* ---------- 拉取报告 ---------- */
+  function load() {
+    elError.hidden = true;
+    elReport.hidden = true;
+    elLoading.hidden = false;
+
+    fetch("/api/report?sid=" + encodeURIComponent(sid), { headers: { "Accept": "application/json" } })
+      .then(function (r) {
+        if (r.status === 404) { var e = new Error("not_found"); e.code = 404; throw e; }
+        if (!r.ok) { var e2 = new Error("HTTP " + r.status); e2.code = r.status; throw e2; }
+        return r.json();
+      })
+      .then(function (rep) {
+        if (!rep || typeof rep !== "object") throw new Error("bad_payload");
+        elLoading.hidden = true;
+        elReport.innerHTML = render(rep);
+        elReport.hidden = false;
+        document.title = "方向报告 · " + (rep.primary_direction && rep.primary_direction.name ? rep.primary_direction.name : "待定") + " · 职途罗盘";
+      })
+      .catch(function (err) {
+        if (err && err.code === 404) {
+          fail("这份报告对应的会话不存在了", "可能是换过设备、清过浏览器数据，或会话已被删除。回对话重新开始即可生成新的报告。");
+        } else if (err && String(err.message) === "bad_payload") {
+          fail("报告数据不完整", "后端返回的内容无法解析。可以点「重新加载」，若仍失败请把时间点告诉开发者。");
+        } else {
+          fail("报告加载失败", "没能连上后端服务（" + (err && err.message ? err.message : "网络错误") + "）。请确认本地服务在运行，再点「重新加载」。");
+        }
+      });
+  }
+
+  /* ---------- 渲染 ---------- */
+  function render(rep) {
+    var d = rep.primary_direction || {};
+    var st = rep.stage || {};
+    var cp = rep.completeness || { done: 0, total: 4, missing: [] };
+    var gap = rep.gap || {};
+    var have = gap.have || {}, partial = gap.partial || {}, miss = gap.miss || {};
+    var degs = d.degrees || [];
+    var pending = !d.name || d.name === "待定";
+
+    var h = [];
+
+    /* hero */
+    h.push('<section class="hero">');
+    h.push('<h1>方向报告</h1>');
+    h.push('<p class="sub">' + esc(st.label || "阶段待定") + ' · 信息完成度 ' + cp.done + "/" + cp.total + ' · 生成于 ' + esc(fmtTime(rep.generated_at)) + '</p>');
+    h.push(progHTML(rep, cp));
+    if (st.gap_to_next && !pending) h.push('<div class="hint">还差一步：<b>' + esc(st.gap_to_next) + '</b>，补齐后这份报告会更接近可投递状态。</div>');
+    if (pending && cp.missing && cp.missing.length) h.push('<div class="hint">方向还没定下来。回对话补齐 <b>' + esc(cp.missing.join("、")) + '</b>，报告会自动换成有方向名的版本。</div>');
+    h.push('</section>');
+
+    /* 01 结论 */
+    h.push('<section class="module">');
+    h.push('<div class="m-head"><span class="m-no">01</span><span class="m-title">结论</span><span class="m-note">数字取库文件原文</span></div>');
+    if (pending) {
+      h.push('<p class="dir-name">方向待定</p>');
+      h.push('<p class="dir-why">' + esc(d.why || "还没有足够信息收敛到一个具体方向。") + '</p>');
+      h.push('<div class="kpis">' + kpi(num(0), "已匹配方向") + kpi("—", "JD 样本") + kpi(cp.done + "/" + cp.total, "信息项") + kpi("待定", "阶段") + '</div>');
+      h.push('<div class="acts" style="margin-top:16px"><a class="btn primary" href="chat.html">回对话补信息</a></div>');
+    } else {
+      h.push('<p class="dir-name">' + esc(d.name) + '</p>');
+      h.push('<p class="dir-why">' + esc(d.why || "依据你已提供的信息匹配到该方向。") + '</p>');
+      h.push('<div class="kpis">'
+        + kpi(num(d.jd), "校招/实习 JD")
+        + kpi(esc(d.jd_pct || "—"), "全库占比")
+        + kpi(Object.keys(have).length + Object.keys(partial).length, "可核能力")
+        + kpi(esc(st.code || "—"), "阶段") + '</div>');
+      if (degs.length) h.push(degreeHTML(degs));
+    }
+    h.push('</section>');
+
+    /* 02 证据 */
+    h.push('<section class="module">');
+    h.push('<div class="m-head"><span class="m-no">02</span><span class="m-title">能力匹配</span><span class="m-note">按该方向技能提及率对照</span></div>');
+    if (!Object.keys(have).length && !Object.keys(partial).length && !Object.keys(miss).length) {
+      h.push('<p class="tier-empty">' + (pending
+        ? "方向未定时不做能力对照。方向定下来后，这里会列出「已具备 / 部分具备 / 缺失」三层，并把课程和自述过的技能算进去。"
+        : "这个方向的技能要求没有落到技能词表上，暂时无法做三层对照。可以在对话里补充你用过的语言、框架或项目。") + '</p>');
+    } else {
+      h.push('<div class="tiers">');
+      h.push(tierHTML("have", "已具备", have, "没有匹配到已具备的技能。"));
+      if (partial && Object.keys(partial).length) h.push(tierHTML("partial", "部分具备", partial, ""));
+      h.push(tierHTML("miss", "缺失（高频）", miss, "这个方向没有列到你的缺口。"));
+      h.push('</div>');
+      h.push('<p class="tier-empty" style="margin-top:12px">占比来自岗位正文的提及率，只说明「有多少条 JD 提到过」，不代表必备门槛。</p>');
+    }
+    h.push('</section>');
+
+    /* 03 兴趣（有测评才显示） */
+    if (rep.interest && rep.interest.done) {
+      var it = rep.interest;
+      h.push('<section class="module">');
+      h.push('<div class="m-head"><span class="m-no">03</span><span class="m-title">兴趣测评</span><span class="m-note">RIASEC</span></div>');
+      h.push('<div class="ity">'
+        + '<span class="big"><span class="t">' + esc(it.main_type || "—") + '</span><span class="k">主类型</span></span>'
+        + '<span class="big"><span class="t">' + esc(it.sub_type || "—") + '</span><span class="k">次类型</span></span>'
+        + '<span class="sep"></span>'
+        + '<span class="big"><span class="t">' + esc(it.answered || 0) + '</span><span class="k">已答题数</span></span>'
+        + '<span class="big"><span class="t" style="font-size:16px">' + esc(it.precision || "—") + '</span><span class="k">精度档</span></span>'
+        + '</div>');
+      if (it.note) h.push('<p class="dir-why">' + esc(it.note) + '</p>');
+      h.push('</section>');
+    }
+
+    /* 04 建议 */
+    var acts = rep.actions || [];
+    h.push('<section class="module">');
+    h.push('<div class="m-head"><span class="m-no">' + (rep.interest && rep.interest.done ? "04" : "03") + '</span><span class="m-title">下一步</span><span class="m-note">' + esc(st.label || "") + '</span></div>');
+    if (!acts.length) {
+      h.push('<p class="tier-empty">暂无阶段建议。</p>');
+    } else {
+      h.push('<div class="timeline">');
+      for (var i = 0; i < acts.length; i++) {
+        h.push('<div class="tl-item"><div class="tl-when">' + esc(acts[i].when || "") + '</div><div class="tl-what">' + esc(acts[i].what || "") + '</div></div>');
+      }
+      h.push('</div>');
+    }
+    h.push('</section>');
+
+    /* 页脚 */
+    var f = rep.footer || {};
+    h.push('<footer>');
+    h.push('<div class="fline">引用范围：' + esc(f.scope || "—") + '</div>');
+    h.push('<div class="fline">' + esc(f.disclaimer || "方向参考，不构成就业承诺。") + '</div>');
+    h.push('<div class="fline">生成于 ' + esc(fmtTime(rep.generated_at)) + '　·　<a href="chat.html">回对话继续补充</a></div>');
+    h.push('</footer>');
+
+    return h.join("");
+  }
+
+  function kpi(v, l) {
+    return '<div class="kpi"><div class="v">' + v + '</div><div class="l">' + esc(l) + '</div></div>';
+  }
+
+  function progHTML(rep, cp) {
+    var p = rep.profile || {};
+    var items = [
+      { k: "专业", on: !!p.major, v: p.major },
+      { k: "兴趣", on: !!p.interest, v: p.interest },
+      { k: "目标", on: !!p.target, v: p.target },
+      { k: "测评", on: !!(rep.interest && rep.interest.done), v: rep.interest && rep.interest.done ? "已完成" : "" }
+    ];
+    var s = '<div class="prog">';
+    for (var i = 0; i < items.length; i++) {
+      s += '<span class="p' + (items[i].on ? " on" : "") + '" title="' + esc(items[i].v || "未提供") + '"><span class="dot"></span>' + items[i].k
+        + (items[i].on ? '：' + esc(items[i].v || "已填") : "：未填") + '</span>';
+    }
+    s += '</div>';
+    return s;
+  }
+
+  function degreeHTML(degs) {
+    var sorted = degs.slice(0).sort(function (a, b) { return parseFloat(b.pct) - parseFloat(a.pct); }).slice(0, 4);
+    var s = '<div class="deg"><h3>学历要求分布（方向内占比）</h3>';
+    for (var i = 0; i < sorted.length; i++) {
+      var g = sorted[i];
+      s += '<div class="dg-row' + (i === 0 ? " top" : "") + '">'
+        + '<span class="dg-n">' + esc(g.name) + '</span>'
+        + '<span class="dg-bar"><i style="width:' + pctWidth(g.pct) + '%"></i></span>'
+        + '<span class="dg-p">' + esc(g.pct) + '</span>'
+        + '</div>';
+    }
+    s += '</div>';
+    return s;
+  }
+
+  function tierHTML(kind, label, obj, emptyText) {
+    var keys = Object.keys(obj || {});
+    var s = '<div class="tier ' + kind + '"><div class="tier-h"><span class="n">' + keys.length + '</span>' + esc(label) + '</div>';
+    if (!keys.length) {
+      s += '<p class="tier-empty">' + esc(emptyText || "无") + '</p></div>';
+      return s;
+    }
+    s += '<div class="chips">';
+    for (var i = 0; i < keys.length; i++) {
+      var k = keys[i], v = obj[k] || {};
+      s += '<span class="chip">' + esc(k);
+      if (v.pct) s += '<span class="pct">' + esc(v.pct) + '</span>';
+      if (v.via) s += '<span class="via">' + esc(v.via) + '</span>';
+      s += '</span>';
+    }
+    s += '</div></div>';
+    return s;
+  }
+
+  document.getElementById("retry").addEventListener("click", load);
+  load();
+})();
+</script>
+</body>
+</html>

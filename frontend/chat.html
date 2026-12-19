@@ -160,6 +160,12 @@ header{border-bottom:1px solid var(--line);background:#fff;flex:none}
 #attach{width:32px;height:32px;padding:0 0 1px;border-radius:50%;border:1.5px solid var(--line);background:#fff;color:var(--sub);font-size:19px;font-weight:400;line-height:1;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;font-family:inherit;transition:border-color .15s,color .15s}
 #attach:hover{border-color:var(--brand);color:var(--brand)}
 #attach:disabled{color:#c6d2e4;cursor:not-allowed}
+/* v1.49 输入框内「查看报告」入口（管理员拍板：+ 号右侧；报告由对话内容拼装） */
+.ib-left{display:flex;align-items:center;gap:8px;min-width:0}
+#view-report{height:32px;padding:0 11px;border:1.5px solid var(--line);border-radius:10px;background:#fff;color:var(--sub);font-size:12.5px;display:inline-flex;align-items:center;gap:6px;white-space:nowrap;transition:border-color .15s,color .15s}
+#view-report:hover{border-color:var(--brand);color:var(--brand-ink);text-decoration:none}
+#view-report:focus-visible{outline:2px solid var(--brand);outline-offset:2px}
+#view-report svg{width:14px;height:14px;flex:none}
 /* v1.26 附件卡片（市面形态：附件归附件、输入框归输入框） */
 .att-row{display:none;flex-wrap:wrap;gap:8px;margin:2px 0 6px}
 .att-chip{display:inline-flex;align-items:center;gap:6px;max-width:280px;padding:4px 8px 4px 4px;border:1px solid var(--line);border-radius:10px;background:#fff}
@@ -277,7 +283,10 @@ header{border-bottom:1px solid var(--line);background:#fff;flex:none}
           <textarea id="msg-input" rows="1" placeholder="说说你的专业、兴趣或目标岗位；可直接粘贴文字 / 文件 / 图片"></textarea>
           <div class="att-row" id="att-row"></div>
           <div class="ibrow">
-            <button id="attach" type="button" title="上传附件（文本 / PDF / Word / 图片，2MB 内）" aria-label="上传附件"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></button>
+            <div class="ib-left">
+              <button id="attach" type="button" title="上传附件（文本 / PDF / Word / 图片，2MB 内）" aria-label="上传附件"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></button>
+              <a id="view-report" href="report.html" title="查看我的方向报告"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/><path d="M9 13h6M9 17h4"/></svg>查看报告</a>
+            </div>
             <button id="send" type="button">发送</button>
           </div>
         </div>
@@ -959,6 +968,18 @@ header{border-bottom:1px solid var(--line);background:#fff;flex:none}
     if (toastTimer) clearTimeout(toastTimer);
     toastTimer = setTimeout(function () { el.classList.remove("show"); }, ms || 2600);
   }
+
+  /* v1.49 输入框内「查看报告」入口：没有会话时拦下并提示（报告由对话内容拼装） */
+  (function () {
+    var vr = document.getElementById("view-report");
+    if (!vr) return;
+    vr.addEventListener("click", function (e) {
+      if (!localStorage.getItem("compass_session")) {
+        e.preventDefault();
+        showToast("还没有对话内容，先说一句再查看报告", 3000);
+      }
+    });
+  })();
 
   function showError(on) {
     document.getElementById("errorbox").style.display = on ? "block" : "none";

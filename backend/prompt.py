@@ -33,7 +33,8 @@ def _read(path: str) -> str:
 def _find_project_root() -> str:
     """角色设定与使用说明的工作区相对位置：本地开发时在职途罗盘/ 上两级。"""
     here = os.path.dirname(os.path.abspath(__file__))
-    for cand in [os.path.join(here, "..", ".."), os.environ.get("COMPASS_ROOT", "")]:
+    # 候选顺序：项目根（部署 /opt/compass、克隆仓库根）→ 上两级（本地工作区）→ 环境变量覆盖
+    for cand in [os.path.join(here, ".."), os.path.join(here, "..", ".."), os.environ.get("COMPASS_ROOT", "")]:
         if cand and os.path.isfile(os.path.join(cand, "web_agent_upload", "角色设定_职途罗盘.md")):
             return os.path.abspath(cand)
     raise RuntimeError("找不到 web_agent_upload/角色设定_职途罗盘.md：请设置 COMPASS_ROOT 指向工作区根目录")
