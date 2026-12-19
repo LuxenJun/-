@@ -13,8 +13,9 @@ a{color:var(--brand);text-decoration:none}
 .wrap{max-width:860px;margin:0 auto;padding:0 20px}
 header{border-bottom:1px solid var(--line);background:#fff}
 .nav{display:flex;align-items:center;justify-content:space-between;height:56px}
-.logo{font-weight:700;font-size:18px}
-.logo .dot{color:var(--brand)}
+.logo{font-weight:700;font-size:18px;color:var(--ink)}
+.logo:hover{text-decoration:none;color:var(--ink)}
+.nav-links{display:flex;gap:2px}
 .nav a.link{color:var(--sub);font-size:14px;min-height:44px;display:inline-flex;align-items:center;padding:0 4px}
 h1{font-size:clamp(22px,4vw,30px);margin:40px 0 6px}
 .lead{color:var(--sub);font-size:15px}
@@ -29,8 +30,6 @@ th,td{border:1px solid var(--line);padding:7px 10px;text-align:left}
 th{background:var(--bg);font-weight:600;color:var(--ink)}
 td b{font-variant-numeric:tabular-nums;color:var(--brand-ink)}
 .note{font-size:13px;color:var(--sub);background:var(--bg);border-radius:8px;padding:10px 14px;margin-top:8px}
-.cta{margin:36px 0 10px;text-align:center}
-.cta a{display:inline-flex;align-items:center;justify-content:center;min-height:52px;min-width:200px;background:var(--brand);color:#fff;font-size:16px;font-weight:600;border-radius:10px}
 footer{margin-top:44px;border-top:1px solid var(--line);background:#fff;padding:24px 0;font-size:13px;color:var(--sub)}
 @media (max-width:600px){
   body{font-size:14px}
@@ -43,8 +42,13 @@ footer{margin-top:44px;border-top:1px solid var(--line);background:#fff;padding:
 <body>
 <header>
   <div class="wrap nav">
-    <a class="logo" href="index.html">TY2026-031 职途罗盘<span class="dot">·</span></a>
-    <a class="link" href="chat.html">开始对话</a>
+    <a class="logo" href="index.html">TY2026-031 职途罗盘</a>
+    <div class="nav-links">
+      <a class="link" href="chat.html">开始对话</a>
+      <a class="link" href="about.html" aria-current="page">数据与边界</a>
+      <a class="link" href="preview.html">数据样例</a>
+      <a class="link" href="index.html?tour=1">新手引导</a>
+    </div>
   </div>
 </header>
 
@@ -92,12 +96,11 @@ footer{margin-top:44px;border-top:1px solid var(--line);background:#fff;padding:
     <p>本工具输出的是方向参考与技能差距分析，不是心理测评，不构成就业承诺。兴趣问答只反映当下倾向，专业课程只是能力证据的一部分，实际求职请结合自身情况判断。</p>
   </section>
 
-  <div class="cta"><a href="chat.html">开始对话</a></div>
 </main>
 
 <footer>
   <div class="wrap">
-    <p>TY2026-031 职途罗盘 · 数据口径唯一来源为知识库使用说明；本页数字与其完全一致。</p>
+    <p>TY2026-031 职途罗盘 · 本页是全站数据口径与边界的唯一说明；本作品按大赛要求匿名提交。</p>
   </div>
 </footer>
 </body>

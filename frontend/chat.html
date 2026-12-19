@@ -22,7 +22,7 @@ a:hover{text-decoration:underline;text-underline-offset:3px;color:var(--brand-in
 header{border-bottom:1px solid var(--line);background:#fff;flex:none}
 .nav{display:flex;align-items:center;justify-content:space-between;height:52px;max-width:860px;margin:0 auto;padding:0 16px}
 .logo{font-weight:700;font-size:16px}
-.logo .dot{color:var(--brand)}
+.logo:hover{text-decoration:none;color:var(--ink)}
 .nav .ops{display:flex;gap:4px}
 .nav a,.nav button{display:inline-flex;align-items:center;min-height:44px;padding:0 8px;font-size:13px;color:var(--sub);background:none;border:none;cursor:pointer;font-family:inherit}
 #statebar{flex:none;background:var(--bg);border-bottom:1px solid var(--line);font-size:13px;color:var(--sub)}
@@ -32,7 +32,7 @@ header{border-bottom:1px solid var(--line);background:#fff;flex:none}
 #messages{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch}
 .list{max-width:860px;margin:0 auto;padding:18px 16px 24px;display:flex;flex-direction:column;gap:14px}
 .msg{display:flex}
-.msg.user{justify-content:flex-end}
+.msg.user{flex-direction:column;align-items:flex-end}
 .bubble{max-width:86%;border-radius:14px;padding:12px 16px;font-size:15px;word-wrap:break-word;overflow-wrap:anywhere;white-space:pre-wrap}
 .msg.ai .bubble{background:#fff;border:1px solid var(--line);border-bottom-left-radius:4px;max-width:fit-content;max-width:-moz-fit-content}
 .msg.ai .bubble.rich{max-width:100%}
@@ -69,7 +69,7 @@ header{border-bottom:1px solid var(--line);background:#fff;flex:none}
 #hitl-layer{display:none;position:absolute;left:0;right:0;bottom:0;z-index:50;padding:10px 16px calc(10px + env(safe-area-inset-bottom));background:var(--bg)}  /* v1.33：absolute 挂在 #maincol 内（与输入框同列对齐；v1.32 两栏后 fixed 全宽导致向左偏离） */
 #hitl-layer.show{display:block}
 .hp-panel{max-width:860px;margin:0 auto;background:#fff;border:1px solid var(--line);border-radius:14px;box-shadow:0 12px 32px rgba(15,23,42,.22);overflow:hidden;animation:hpIn .18s ease-out}
-#inputbar{transition:opacity .18s ease}  /* v1.33：覆盖式让位淡出（配合卡淡入，消灭瞬闪） */
+/* v1.33：覆盖式让位淡出（配合卡淡入，消灭瞬闪）：transition 已并入下方 #inputbar 规则 */
 @keyframes hpIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
 .hp-head{padding:10px 16px 2px;font-size:14px;font-weight:600;color:var(--ink);line-height:1.45}
 .hp-sub{padding:0 16px 8px;font-size:12px;color:var(--sub)}
@@ -106,7 +106,7 @@ header{border-bottom:1px solid var(--line);background:#fff;flex:none}
 #toptoast{display:none;position:fixed;top:12px;left:50%;transform:translateX(-50%);z-index:90;max-width:92%;background:#1f2733;color:#fff;font-size:13.5px;padding:10px 18px;border-radius:10px;box-shadow:0 6px 20px rgba(0,0,0,.25);line-height:1.5}
 #toptoast.show{display:block;animation:toastIn .2s ease-out}
 @keyframes toastIn{from{opacity:0;transform:translate(-50%,-6px)}to{opacity:1;transform:translate(-50%,0)}}
-#inputbar{flex:none;border-top:1px solid var(--line);background:#fff;padding:8px 16px calc(10px + env(safe-area-inset-bottom))}
+#inputbar{flex:none;border-top:1px solid var(--line);background:#fff;padding:12px 16px calc(18px + env(safe-area-inset-bottom));transition:opacity .18s ease}
 .ibox{max-width:860px;margin:0 auto;border:1.5px solid var(--line);border-radius:16px;background:#fff;padding:8px 12px 6px;transition:border-color .15s}
 .ibox:focus-within{border-color:var(--brand)}
 #msg-input{display:block;width:100%;border:none;background:none;padding:6px 2px 2px;font-size:15px;font-family:inherit;min-height:44px;color:var(--ink);resize:none;max-height:120px}
@@ -115,23 +115,21 @@ header{border-bottom:1px solid var(--line);background:#fff;flex:none}
 #send{min-height:36px;min-width:64px;border:none;border-radius:10px;background:var(--brand);color:#fff;font-size:14.5px;font-weight:600;cursor:pointer;font-family:inherit;padding:0 18px}
 #send:disabled{background:#a8bce8;cursor:not-allowed}
 #send.stop{background:#e5484d;min-width:76px}
-.msg.user{flex-wrap:wrap;justify-content:flex-end}
-.msg.user .rbtn{flex:none;margin-top:2px;border:none;background:none;color:#9aa5b5;font-size:12px;min-height:32px;padding:0 6px;cursor:pointer;font-family:inherit}
-.msg.user .rbtn:hover{color:var(--brand)}
+.msg.user .actbar{justify-content:flex-end}
 /* v1.37 P1-1 重制（对齐 ChatGPT/Claude 的「消息底部操作条」形态；依据：DeepCopilot「消息级操作条」规格——
    条在消息下方常驻占位、非 hover 半透明避免视觉跳动、ghost 图标钮、复制 markdown 源文而非渲染 HTML）。
    桌面端产品，不做触屏特化。 */
 .msg.ai{flex-direction:column;align-items:flex-start}
 .actbar{display:flex;gap:2px;margin-top:6px;opacity:.45;transition:opacity .15s ease}
-.msg.ai:hover .actbar,.actbar:focus-within{opacity:1}
+.msg.ai:hover .actbar,.msg.user:hover .actbar,.actbar:focus-within{opacity:1}
 .actbtn{position:relative;width:28px;height:28px;border:none;border-radius:8px;background:transparent;color:var(--sub);display:inline-flex;align-items:center;justify-content:center;cursor:pointer;font-family:inherit;transition:background-color .15s ease,color .15s ease}
 .actbtn:hover{background:var(--bg);color:var(--ink)}
 .actbtn:focus-visible{outline:2px solid var(--brand);outline-offset:1px}
+.actbtn:disabled{opacity:.5;cursor:default;background:transparent}
 .actbtn.ok{color:#2a7a2a}
 .actbtn svg{width:16px;height:16px}
 .ac-lbl{position:absolute;top:calc(100% + 6px);left:50%;transform:translateX(-50%);white-space:nowrap;font-size:11px;line-height:1.4;color:#2a7a2a;font-weight:600;opacity:0;transition:opacity .15s ease;pointer-events:none}
 .actbtn.ok .ac-lbl{opacity:1}
-.hint{max-width:860px;margin:6px auto 0;font-size:12px;color:var(--sub);text-align:center}
 /* v1.25 F1 附件按钮（Trae 形态：输入框内左下角圆形 +） */
 #attach{width:32px;height:32px;padding:0 0 1px;border-radius:50%;border:1.5px solid var(--line);background:#fff;color:var(--sub);font-size:19px;font-weight:400;line-height:1;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;font-family:inherit;transition:border-color .15s,color .15s}
 #attach:hover{border-color:var(--brand);color:var(--brand)}
@@ -146,7 +144,7 @@ header{border-bottom:1px solid var(--line);background:#fff;flex:none}
 .att-ok{flex:none;color:#2a7a2a;font-size:12px;font-weight:700}
 .att-x{flex:none;width:18px;height:18px;display:inline-flex;align-items:center;justify-content:center;border-radius:5px;color:var(--sub);font-size:13px;cursor:pointer;line-height:1}
 .att-x:hover{background:#fdecea;color:#b42318}
-.att-chip{cursor:pointer}
+.att-chip{cursor:pointer;transition:border-color .15s}
 .att-chip:hover{border-color:var(--brand)}
 /* v1.28 拖拽上传高亮 + 附件内容预览弹层 */
 .ibox.drag{border-color:var(--brand);background:#f5f8ff}
@@ -183,52 +181,40 @@ header{border-bottom:1px solid var(--line);background:#fff;flex:none}
 .side-item:hover .si-x{display:inline-flex}
 .si-x:hover{background:#fdecea;color:#b42318}
 .side-empty{padding:26px 14px;text-align:center;font-size:12.5px;color:var(--sub);line-height:1.7}
-.side-foot{flex:none;padding:10px 14px 12px;border-top:1px dashed var(--line);font-size:11px;color:#9aa5b5;line-height:1.6}
 #maincol{flex:1;min-width:0;display:flex;flex-direction:column;position:relative}
 #side-open-btn{display:none;min-height:44px;min-width:44px;border:none;background:none;color:var(--sub);font-size:19px;cursor:pointer;font-family:inherit;line-height:1}
 #side-back{display:none}
 #side-back.show{display:block;position:fixed;inset:0;z-index:50;background:rgba(15,23,42,.32)}
-/* v1.36 话题导航：等长短条只做「位置感」，文字信息交给悬停浮出的可读清单（扫读）。
-   rail 由 JS 限定在消息可视区内（不再压到输入栏），右侧自动贴内容列右缘。 */
-#topic-rail{position:absolute;right:12px;top:0;bottom:0;z-index:20;display:flex;flex-direction:column;justify-content:center;align-items:flex-end;gap:2px;pointer-events:none}
-.t-a{pointer-events:auto;position:relative;display:block;width:28px;height:22px;padding:0;border:none;background:none;cursor:pointer;font-family:inherit}
-.t-a::before{content:"";position:absolute;right:0;top:50%;transform:translateY(-50%);width:22px;height:5px;border-radius:3px;background:#d7dde7;transition:background .16s ease,width .16s ease}
-.t-a:hover::before,.t-a:focus-visible::before{background:var(--brand);width:26px}
-.t-a.on::before{background:#7d93ba;width:26px}
-.t-a.on:hover::before{background:var(--brand)}
+/* v1.43 右侧轮次导航：胶囊靠右对齐、向左侧生长；只动长度与颜色两个维度。
+   常态 12px 浅灰；当前轮 40px 中灰；悬停时该根 40px 纯黑，同时当前轮缩回 12px、深度保持中灰。 */
+#topic-rail{position:absolute;right:8px;top:0;bottom:0;z-index:20;display:flex;flex-direction:column;justify-content:center;align-items:flex-end;pointer-events:none}
+.t-a{pointer-events:auto;position:relative;display:block;width:52px;height:var(--hit,18px);padding:0;border:none;background:none;cursor:pointer;font-family:inherit}
+.t-a::before{content:"";position:absolute;right:0;top:50%;transform:translateY(-50%);width:var(--len,12px);height:2px;border-radius:1px;background:#c9d0dc;transition:width .26s cubic-bezier(.22,.61,.36,1),background-color .15s ease}
+.t-a.on::before{width:40px;background:#5a6472}
+#topic-rail:hover .t-a.on:not(:hover)::before{width:12px}  /* 悬停其他格时：当前轮变短，深度不变 */
+.t-a:hover::before,.t-a:focus-visible::before{width:40px;background:#1f2733}
 .t-a:focus-visible{outline:none}
-/* 悬停/聚焦浮出的可读清单：一问一行，当前行高亮，内部可滚动 */
-.t-panel{pointer-events:auto;position:absolute;right:calc(100% + 12px);top:50%;transform:translateY(-50%);width:300px;max-height:100%;display:none;flex-direction:column;background:#fff;border:1px solid var(--line);border-radius:12px;box-shadow:0 12px 32px rgba(15,23,42,.16);overflow:hidden}
-.t-panel.show{display:flex;animation:tIn .14s ease-out}
-@keyframes tIn{from{opacity:0;transform:translate(6px,-50%)}to{opacity:1;transform:translate(0,-50%)}}
-.t-panel-head{flex:none;display:flex;justify-content:space-between;gap:8px;padding:9px 12px 7px;font-size:11.5px;color:var(--sub);border-bottom:1px solid var(--line)}
-.t-panel-head b{color:var(--ink);font-weight:600;font-variant-numeric:tabular-nums}
-.t-panel-list{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:4px}
-.t-row{display:block;width:100%;text-align:left;border:none;background:none;border-radius:8px;padding:6px 8px;cursor:pointer;font-family:inherit}
-.t-row:hover{background:var(--bg)}
-.t-row:focus-visible{outline:2px solid var(--brand);outline-offset:-2px}
-.t-row.on{background:#eaf0fe}
-.t-row.peek{background:#f0f4fd}
-.tr-no{display:block;font-size:11px;color:#8a94a6;font-variant-numeric:tabular-nums}
-.tr-tx{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font-size:12.5px;color:var(--ink);line-height:1.45}
-.t-row.on .tr-tx{color:var(--brand-ink);font-weight:600}
+.t-a:focus-visible::before{box-shadow:0 0 0 2px rgba(26,86,219,.26)}
+/* 悬停预览：白底细边一行，向左浮出 */
+.t-tip{pointer-events:none;position:absolute;right:calc(100% + 8px);top:50%;transform:translateY(-50%);opacity:0;visibility:hidden;white-space:nowrap;max-width:240px;overflow:hidden;text-overflow:ellipsis;font-size:12px;line-height:1;color:var(--sub);background:#fff;border:1px solid var(--line);border-radius:6px;padding:6px 10px;transition:opacity .12s ease .18s,visibility 0s linear .3s}
+.t-a:hover .t-tip,.t-a:focus-visible .t-tip{opacity:1;visibility:visible;transition-delay:.18s,0s}
 /* 跳回最新：只在离底超过一屏时浮出 */
 #jump-latest{position:absolute;left:50%;transform:translateX(-50%);bottom:0;z-index:19;height:34px;padding:0 16px;border:1px solid var(--line);border-radius:999px;background:#fff;color:var(--ink);font-size:12.5px;font-family:inherit;box-shadow:0 6px 18px rgba(15,23,42,.12);display:none;align-items:center;cursor:pointer}
 #jump-latest.show{display:inline-flex}
 #jump-latest:hover{border-color:var(--brand);color:var(--brand-ink)}
-/* 跳转到某问时，目标气泡脉冲一次（落点确认） */
+/* 跳转到某问时，目标气泡轻微脉冲一次 */
 .msg.user.rail-hit .bubble{animation:uPulse .9s ease-out}
-@keyframes uPulse{0%{box-shadow:0 0 0 0 rgba(26,86,219,.42)}100%{box-shadow:0 0 0 9px rgba(26,86,219,0)}}
+@keyframes uPulse{0%{box-shadow:0 0 0 0 rgba(26,86,219,.26)}100%{box-shadow:0 0 0 9px rgba(26,86,219,0)}}
 @media (max-width:900px){
   #side-open-btn{display:inline-flex;align-items:center;justify-content:center}
   #side-side{position:fixed;left:0;top:52px;bottom:0;width:min(78vw,300px);z-index:60;transform:translateX(-101%);transition:transform .22s ease-out;box-shadow:8px 0 28px rgba(15,23,42,.14)}
   #side-side.show{transform:none}
 }
-/* 窄屏预留空白由 JS 同步（避免与 rail 定位错位） */@media (max-width:600px){
+@media (max-width:600px){
   body{font-size:14px}
   .bubble{font-size:14px;max-width:92%}
   .nav{padding:0 12px}
-  .list{padding-right:16px}
+  .list{padding-left:16px}
   #topic-rail,#jump-latest,#jump-latest.show{display:none}
 }
 </style>
@@ -237,10 +223,12 @@ header{border-bottom:1px solid var(--line);background:#fff;flex:none}
 <div id="app">
   <header>
     <div class="nav">
-      <a class="logo" href="index.html">TY2026-031 职途罗盘<span class="dot">·</span></a>
+      <a class="logo" href="index.html">TY2026-031 职途罗盘</a>
       <div class="ops">
         <button id="side-open-btn" type="button" aria-label="打开会话列表" title="会话列表">☰</button>
         <a href="about.html">数据与边界</a>
+        <a href="preview.html">数据样例</a>
+        <a href="index.html?tour=1">新手引导</a>
       </div>
     </div>
   </header>
@@ -249,7 +237,6 @@ header{border-bottom:1px solid var(--line);background:#fff;flex:none}
     <aside id="side-side" aria-label="会话列表">
       <button id="new-chat" type="button">＋ 新对话</button>
       <div id="side-list"></div>
-      <div class="side-foot">AI 的记忆存在服务器（重启不丢）；完整对话档案存在本浏览器。绿点：AI 记得，点开直接聊；灰点：服务器已无此会话，点开自动恢复上下文再聊。</div>
     </aside>
     <div id="maincol">
       <div id="statebar" class="hidden">
@@ -269,7 +256,6 @@ header{border-bottom:1px solid var(--line);background:#fff;flex:none}
           </div>
         </div>
         <input type="file" id="file-input" accept=".txt,.md,.csv,.pdf,.docx,.png,.jpg,.jpeg,.webp,.gif" multiple hidden>
-        <p class="hint">结论均来自三库真实数据；每一步都可以跳过。方向参考，非心理测评。</p>
       </div>
       <nav id="topic-rail" aria-label="本对话话题导航"></nav>
       <button id="jump-latest" type="button">↓ 最新</button>
@@ -288,6 +274,7 @@ header{border-bottom:1px solid var(--line);background:#fff;flex:none}
   <div id="side-back"></div>
 </div>
 
+<script src="assets/samples.js"></script>
 <script>
 (function () {
   "use strict";
@@ -303,6 +290,8 @@ header{border-bottom:1px solid var(--line);background:#fff;flex:none}
   // v1.37 P1-1：复制钮图标（16px，配 28px ghost 钮）
   var ICON_COPY = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>';
   var ICON_CHECK = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12.5l5 5L20 6.5"/></svg>';
+  // 回退钮图标（与复制同尺寸，统一消息操作条）
+  var ICON_BACK = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14L4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-2"/></svg>';
 
   function sid() {
     var s = localStorage.getItem("compass_session");
@@ -486,6 +475,21 @@ header{border-bottom:1px solid var(--line);background:#fff;flex:none}
     return div;
   }
 
+  function appendRewind(host, idx) {  // UI 精简：回退钮并入消息底部操作条（与 AI 复制同一形态）
+    var bar = document.createElement("div");
+    bar.className = "actbar";
+    var rb = document.createElement("button");
+    rb.type = "button";
+    rb.className = "actbtn rbtn";
+    rb.title = "回退到这条消息之前重新提问";
+    rb.setAttribute("aria-label", "回退");
+    rb.innerHTML = ICON_BACK;
+    rb.addEventListener("click", function () { doRewind(idx); });
+    bar.appendChild(rb);
+    host.appendChild(bar);
+    return rb;
+  }
+
   function replayArchive(sess, target, opts) {  // opts.rewindable=true 时用户消息挂回退按钮并推进 userCount（仅页内主流程用）
     (sess && sess.msgs || []).forEach(function (m) {
       if (m && m.ph) { target.appendChild(buildEventNode(m.t)); return; }
@@ -494,13 +498,7 @@ header{border-bottom:1px solid var(--line);background:#fff;flex:none}
       if (opts && opts.rewindable && role === "user") {
         var idx = userCount++;
         node.setAttribute("data-idx", String(idx));
-        var rb = document.createElement("button");
-        rb.type = "button";
-        rb.className = "rbtn";
-        rb.textContent = "↩ 回退";
-        rb.title = "回退到这条消息之前重新提问";
-        rb.addEventListener("click", function () { doRewind(idx); });
-        node.appendChild(rb);
+        appendRewind(node, idx);
       }
       target.appendChild(node);
     });
@@ -511,13 +509,7 @@ header{border-bottom:1px solid var(--line);background:#fff;flex:none}
     if (role === "user") {
       var idx = userCount++;
       div.setAttribute("data-idx", String(idx));
-      var rb = document.createElement("button");
-      rb.type = "button";
-      rb.className = "rbtn";
-      rb.textContent = "↩ 回退";
-      rb.title = "回退到这条消息之前重新提问";
-      rb.addEventListener("click", function () { doRewind(idx); });
-      div.appendChild(rb);
+      appendRewind(div, idx);
     }
     list.appendChild(div);
     toBottom();
@@ -529,9 +521,9 @@ header{border-bottom:1px solid var(--line);background:#fff;flex:none}
     if (busy) { showToast("正在生成回复，请先点「■ 停止」再回退"); return; }
     var target = list.querySelector('.msg.user[data-idx="' + idx + '"]');
     var rb = target ? target.querySelector(".rbtn") : null;
-    if (rb) { rb.textContent = "回退中…"; rb.disabled = true; }
+    if (rb) { rb.disabled = true; }
 
-    function restoreBtn() { if (rb) { rb.textContent = "↩ 回退"; rb.disabled = false; } }
+    function restoreBtn() { if (rb) { rb.disabled = false; } }
     function dropDom() {
       if (target) {
         var all = Array.prototype.slice.call(list.children);
@@ -562,7 +554,7 @@ header{border-bottom:1px solid var(--line);background:#fff;flex:none}
         // 会话与后端不同步（服务重启过）：本地照删、照预填，不让点击落空，并明确告知
         dropDom();
         input.value = "";
-        showToast("服务重启过，会话已重置：这边的历史已清掉到这条之前，建议点「重新开始」开新会话");
+        showToast("服务重启过，会话已重置：这边的历史已清掉到这条之前，点左侧「＋ 新对话」可以开个新会话");
       }
     }).catch(function () {
       restoreBtn();
@@ -925,26 +917,31 @@ header{border-bottom:1px solid var(--line);background:#fff;flex:none}
         var turns = typeof data.turns === "number" ? data.turns : 0;
         if (turns > userCount) {
           if (userCount === 0 && turns > 0) {
-            showToast("已继续上次会话（共 " + turns + " 轮）；左侧可切换历史会话", 5000);
+            showToast("已继续上次会话；左侧可切换历史会话", 5000);
           }
           userCount = turns;
         }
       }
-      if (st.marker_ok === false) { document.getElementById("statebar").classList.add("hidden"); return; }
-      document.getElementById("statebar").classList.remove("hidden");
+      var bar = document.getElementById("statebar");
+      if (st.marker_ok === false) { bar.classList.add("hidden"); return; }
+      // UI 精简：只显示已有值的字段；全空不占一条横带（不再出现一排「未提供」）
+      var parts = [];
+      [["专业", st.major], ["目标", st.target],
+       ["兴趣正向", (st.interest || {}).positive], ["兴趣负向", (st.interest || {}).negative]]
+        .forEach(function (kv) {
+          var v = fmtVal(kv[1]);
+          if (v !== "未提供") { parts.push("<b>" + kv[0] + "</b> " + esc(v)); }
+        });
       var asm = st.assessment || {};
-      var asmText = (asm && asm.done && asm.types) ? String(asm.types) : "未做";
-      document.getElementById("statebar-inner").innerHTML =
-        "本次参考：<b>专业</b> " + esc(fmtVal(st.major)) +
-        " <b>兴趣正向</b> " + esc(fmtVal((st.interest || {}).positive)) +
-        " <b>兴趣负向</b> " + esc(fmtVal((st.interest || {}).negative)) +
-        " <b>目标</b> " + esc(fmtVal(st.target)) +
-        " <b>测评</b> " + esc(asmText);
+      if (asm && asm.done && asm.types) { parts.push("<b>测评</b> " + esc(String(asm.types))); }
+      if (!parts.length) { bar.classList.add("hidden"); return; }
+      bar.classList.remove("hidden");
+      document.getElementById("statebar-inner").innerHTML = "本次参考：" + parts.join(" ");
     }).catch(function () {
       // v1.16：会话丢失（服务重启过）——若页面上有历史则明示，避免“回退无反应”类困惑
       document.getElementById("statebar").classList.add("hidden");
       if (list.children.length > 1) {
-        showToast("服务重启过，会话已重置：当前历史仅供参考，建议点「重新开始」开新会话", 5000);
+        showToast("服务重启过，会话已重置：当前历史仅供参考，点左侧「＋ 新对话」可以开个新会话", 5000);
       }
     });
   }
@@ -1143,6 +1140,22 @@ header{border-bottom:1px solid var(--line);background:#fff;flex:none}
   var currentAbort = null;
   function stopStream() { if (currentAbort) currentAbort.abort(); }
 
+  // v1.46：生成中按 Esc 停止生成（v1.37 对标核查遗留的唯一 P1 项；对齐 Codex/ChatGPT「流式时 Esc 即停」）
+  // 收尾与发送钮「■ 停止」完全同路：abort → AbortError → finalizeStop（半截内容照显 + （已停止）注记 + 本地档记 stop）。
+  // 拍板（一次 Esc 只做一个动作，优先级从局部到全局）：
+  //   · 预览层（#att-view）或左栏抽屉开着 → Esc 先关它们，流不停（交给下方既有全局 Esc，行为不变）；
+  //   · 生成中出现选择/测评卡（hitl 先于 done 的短暂窗口）→ Esc 停流、卡保留，下一次 Esc 才跳过/终止卡
+  //     （本监听先于卡片监听注册，stopImmediatePropagation 压住卡片跳过，避免一击双动作）；
+  //   · 非生成中本监听直接 return，卡片跳过等既有 Esc 行为零改动。
+  document.addEventListener("keydown", function (e) {
+    if (e.key !== "Escape" || !busy || !currentAbort) return;
+    if (attView && attView.classList.contains("show")) return;
+    if (drawerOpen) return;
+    e.preventDefault();
+    e.stopImmediatePropagation();
+    stopStream();
+  });
+
   send.addEventListener("click", function () {
     if (busy) { stopStream(); return; }
     var t = input.value.trim();
@@ -1164,8 +1177,7 @@ header{border-bottom:1px solid var(--line);background:#fff;flex:none}
     sendText(lastSentText.m, lastSentText);
   });
 
-  // v1.31：「重新开始」按钮按管理员拍板移除（界面简洁），新开对话统一走侧栏「新对话」；
-  // 服务端 /api/reset 接口保留但当前无前端入口（旧会话数据不主动清除）
+    // v1.31：「重新开始」按钮已移除，新对话统一走侧栏「新对话」；服务端 /api/reset 保留但无前端入口
 
   /* 进入即开场：本地渲染（不调后端），原文取自 开场白与调试输入.md */
   var OPENING = [
@@ -1178,12 +1190,7 @@ header{border-bottom:1px solid var(--line);background:#fff;flex:none}
     "",
     "你可以直接这样开口（点一句就开始）："
   ].join("\n");
-  var OPEN_CHIPS = [
-    "我是软件工程大二，不知道以后能做什么",
-    "我会剪视频、写文案，一定要做本专业的工作吗",
-    "我想做产品经理，现在应该准备什么",
-    "我什么都不知道，你帮我看看也行"
-  ];
+  var OPEN_CHIPS = (window.COMPASS_SAMPLES || []).slice(0, 4);
   function renderOpeningChips(bubble) {
     var row = document.createElement("div");
     row.className = "open-chips";
@@ -1559,7 +1566,7 @@ header{border-bottom:1px solid var(--line);background:#fff;flex:none}
     var idx = histIndex();
     var cur = sid();
     if (!idx.length) {
-      sideList.innerHTML = '<div class="side-empty">聊过之后，这里会出现你的会话记录。点上方「新对话」可以随时开一个新的。</div>';
+      sideList.innerHTML = '<div class="side-empty">还没有会话记录。</div>';
       return;
     }
     var groups = {}, order = [];
@@ -1571,7 +1578,7 @@ header{border-bottom:1px solid var(--line);background:#fff;flex:none}
     sideList.innerHTML = order.map(function (b) {
       var rows = groups[b].map(function (it) {
         var st = probeCache[it.sid];
-        var dot = '<span class="sd' + (st === true ? " on" : " off") + '"></span>';
+        var dot = '<span class="sd' + (st === true ? " on" : " off") + '" title="' + (st === true ? "AI 记得这段对话，点开直接聊" : "服务器已无此会话，点开会自动恢复上下文") + '"></span>';
         return '<div class="side-item' + (it.sid === cur ? " cur" : "") + '" data-sid="' + esc(it.sid) + '">' +
           dot + '<span class="si-title">' + esc(it.title || "（无标题）") + '</span>' +
           '<span class="si-meta">' + (it.msgs || 0) + '条</span>' +
@@ -1613,7 +1620,7 @@ header{border-bottom:1px solid var(--line);background:#fff;flex:none}
     fetch("/api/session/" + encodeURIComponent(s)).then(function (r) {
       return r.ok ? r.json() : null;
     }).then(function (d) {
-      if (d) { enterSession(s, "已回到该会话，AI 记得最近 " + (d.turns || 0) + " 轮，接着聊"); return; }
+      if (d) { enterSession(s, "已回到该会话，接着聊"); return; }
       var msgs = [];
       (sess.msgs || []).forEach(function (m) {
         if (m && !m.ph && m.t) {  // 占位事件（工具/卡片）不入模型历史
@@ -1626,7 +1633,7 @@ header{border-bottom:1px solid var(--line);background:#fff;flex:none}
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ session_id: s, messages: msgs })
       }).then(function (r2) { return r2.json(); }).then(function (d2) {
-        if (d2 && d2.ok) { enterSession(s, "这段对话之前不在服务器上，已自动恢复上下文（最近 " + (d2.turns || 0) + " 轮），接着聊"); }
+        if (d2 && d2.ok) { enterSession(s, "这段对话之前不在服务器上，已自动恢复上下文，接着聊"); }
         else if (d2 && d2.error === "exists") { enterSession(s, "已回到该会话，接着聊"); }
         else { showToast("恢复失败，请稍后再试", 4000); }
       }).catch(function () { showToast("网络异常，恢复失败，请重试", 4000); });
@@ -1665,12 +1672,12 @@ header{border-bottom:1px solid var(--line);background:#fff;flex:none}
     if (drawerOpen) sideClose();
   });
 
-  /* ---------- v1.36 右侧话题导航（管理员拍板 A）：等长短条只做位置感，悬停浮出可读清单；跳最新；联动不抖 ---------- */
+  /* ---------- v1.42 右侧轮次导航：长度 × 颜色两维；悬停时当前轮让位缩短 ---------- */
   var topicTimer = null;
-  var railHideT = 0;
   var railActive = -1;
   var suppressMarkUntil = 0;
   var posCache = null, posSig = -1;
+  var diList = [];
   var maincolEl = document.getElementById("maincol");
   var jumpLatest = document.getElementById("jump-latest");
 
@@ -1687,7 +1694,7 @@ header{border-bottom:1px solid var(--line);background:#fff;flex:none}
   }
   function plain(el) { return (el.textContent || "").replace(/\s+/g, " ").trim(); }
 
-  function syncRailBounds() {  // rail 只覆盖消息可视区（不再压到输入栏）；右侧跟随内容列右缘
+  function syncRailBounds() {  // 轨道只覆盖消息可视区；贴内容列左侧空白（宽屏）/ 贴左缘（窄屏）
     if (!maincolEl) { return; }
     var mc = maincolEl.getBoundingClientRect();
     var ms = messagesEl.getBoundingClientRect();
@@ -1696,13 +1703,16 @@ header{border-bottom:1px solid var(--line);background:#fff;flex:none}
     topicRail.style.bottom = bottom + "px";
     if (jumpLatest) { jumpLatest.style.bottom = (bottom + 14) + "px"; }
     var mw = messagesEl.clientWidth;
-    // 宽屏：短条贴在内容列右缘外侧 8px；窄屏：把消息列右侧留出 66px 空白来接住短条
-    if (mw >= 920) {
-      topicRail.style.right = Math.max(12, Math.round((mw - 860) / 2 - 18)) + "px";
-      list.style.paddingRight = "16px";
+    // 胶囊靠右对齐、向左生长；正文右侧留 76px 空白带，胶囊右端贴列右侧 6px
+    // 由此 40px 态距正文 30px（76-6-40）、12px 态 58px，既不压字也不疏远
+    if (mw > 600) {
+      var padR = 76;
+      list.style.paddingRight = padR + "px"; list.style.paddingLeft = "16px";
+      var lstR = list.getBoundingClientRect().right;
+      topicRail.style.right = Math.max(2, Math.round(mc.right - lstR) + 6) + "px";
     } else {
-      topicRail.style.right = "32px";
-      list.style.paddingRight = mw > 600 ? "66px" : "16px";
+      list.style.paddingRight = "16px"; list.style.paddingLeft = "16px";
+      topicRail.style.right = "8px";
     }
   }
 
@@ -1710,62 +1720,29 @@ header{border-bottom:1px solid var(--line);background:#fff;flex:none}
     syncRailBounds();
     posCache = null;
     var all = Array.prototype.slice.call(list.querySelectorAll(".msg.user[data-idx]"));
+    diList = [];
     if (!all.length) { topicRail.innerHTML = ""; railActive = -1; syncJumpLatest(); return; }
     var avail = topicRail.clientHeight || (messagesEl.clientHeight - 140);
-    var cap = Math.max(4, Math.floor(avail / 24));  // 每条 22px 高 + 2px 间距
-    var picks = [];
-    if (all.length <= cap) {
-      for (var i = 0; i < all.length; i++) { picks.push(i); }
-    } else {  // 超出容量：等距取样，保住全对话的位置感；清单里仍是全量
-      for (var j = 0; j < cap; j++) {
-        var k = Math.round(j * (all.length - 1) / (cap - 1));
-        if (picks[picks.length - 1] !== k) { picks.push(k); }
-      }
-    }
-    var bars = "", rows = "";
-    picks.forEach(function (i) {
-      var tip = plain(all[i]).slice(0, 30);
-      bars += '<button class="t-a" type="button" data-ti="' + esc(all[i].getAttribute("data-idx")) +
-        '" aria-label="第 ' + (i + 1) + ' 问：' + esc(tip || "（附件）") + '"></button>';
-    });
+    var n = all.length;
+    var step = Math.min(18, avail / n);  // 间距上限 18px：轮次少时紧凑成一小簇（Codex 口径）
+    var hit = Math.max(3, Math.min(18, step));
+    topicRail.style.gap = Math.max(0, step - hit).toFixed(1) + "px";
+    topicRail.style.setProperty("--hit", hit.toFixed(1) + "px");
+    var html = "";
     all.forEach(function (el, i) {
-      rows += '<button class="t-row" type="button" data-ti="' + esc(el.getAttribute("data-idx")) + '">' +
-        '<span class="tr-no">#' + (i + 1) + '</span>' +
-        '<span class="tr-tx">' + esc(plain(el).slice(0, 60) || "（附件提问）") + '</span></button>';
+      var di = el.getAttribute("data-idx");
+      var tip = plain(el).slice(0, 60);
+      diList.push(di);
+      html += '<button class="t-a" type="button" data-ti="' + esc(di) + '" data-n="' + (i + 1) +
+        '" aria-label="第 ' + (i + 1) + ' 问：' + esc(plain(el).slice(0, 30) || "（附件）") +
+        '" style="--len:12px">' +
+        '<span class="t-tip" aria-hidden="true">' + esc(tip || "（附件提问）") + '</span></button>';
     });
-    topicRail.innerHTML =
-      '<div class="t-panel">' +
-        '<div class="t-panel-head"><span>本对话 <b>' + all.length + '</b> 个提问</span><span>点条目跳转</span></div>' +
-        '<div class="t-panel-list">' + rows + '</div>' +
-      '</div>' + bars;
-    var n = picks.length;
-    topicRail.style.gap = (n > 1 ? Math.max(0, (avail - n * 22) / (n - 1)) : 0).toFixed(1) + "px";  // 短条铺满全高：位置比例才是真的
+    topicRail.innerHTML = html;
     railActive = -1;
-    lastPeek = null;
+    anchorDi = -1;  // 内容重建后旧落点失效
     markActiveTopic();
-    cacheRailGeom();
     syncJumpLatest();
-  }
-
-  var barGeom = [], railBox = null, lastPeek = null;
-  function cacheRailGeom() {  // 短条中心坐标缓存：mousemove 时零布局查询
-    railBox = topicRail.getBoundingClientRect();
-    barGeom = [];
-    var bars = topicRail.querySelectorAll(".t-a");
-    for (var i = 0; i < bars.length; i++) {
-      var r = bars[i].getBoundingClientRect();
-      barGeom.push({ cy: (r.top + r.bottom) / 2, di: bars[i].getAttribute("data-ti") });
-    }
-  }
-  function peekBar(di) {  // 清单对应行预览高亮（不动「当前问」的 on 态）
-    if (di === lastPeek) { return; }
-    lastPeek = di;
-    var rows = topicRail.querySelectorAll(".t-row");
-    for (var i = 0; i < rows.length; i++) {
-      var hit = rows[i].getAttribute("data-ti") === di;
-      rows[i].classList.toggle("peek", hit);
-      if (hit) { centerRow(rows[i]); }
-    }
   }
 
   function positions(users) {  // 位置缓存：滚动高频调用，靠 scrollHeight 签名判断失效
@@ -1798,109 +1775,69 @@ header{border-bottom:1px solid var(--line);background:#fff;flex:none}
     setActive(ps[at].di);
   }
 
-  function setActive(di) {  // 条：取不大于当前问的最近取样点；清单行：精确命中
+  function setActive(di) {
     railActive = di;
+    var i0 = -1;
+    for (var i = 0; i < diList.length; i++) { if (diList[i] === String(di)) { i0 = i; break; } }
+    applyShape(i0);
     var bars = topicRail.querySelectorAll(".t-a");
-    var best = null, bestVal = -1;
-    for (var i = 0; i < bars.length; i++) {
-      bars[i].classList.remove("on");
-      var d = parseInt(bars[i].getAttribute("data-ti"), 10);
-      if (d <= di && d > bestVal) { bestVal = d; best = bars[i]; }
-    }
-    if (!best && bars.length) { best = bars[0]; }
-    if (best) { best.classList.add("on"); }
-    var rows = topicRail.querySelectorAll(".t-row");
-    for (var j = 0; j < rows.length; j++) {
-      var hit = parseInt(rows[j].getAttribute("data-ti"), 10) === di;
-      rows[j].classList.toggle("on", hit);
-      if (hit) { rows[j].setAttribute("aria-current", "true"); } else { rows[j].removeAttribute("aria-current"); }
+    for (var j = 0; j < bars.length; j++) {
+      if (j === i0) { bars[j].setAttribute("aria-current", "true"); } else { bars[j].removeAttribute("aria-current"); }
     }
   }
 
-  /* 悬停浮出清单：整列可读，单条悬停 → 清单对应行预览高亮 */
-  function centerRow(row) {
-    var box = row.parentNode;
-    if (!box) { return; }
-    var top = row.offsetTop, h = row.offsetHeight, ch = box.clientHeight;
-    if (top < box.scrollTop || top + h > box.scrollTop + ch) {
-      box.scrollTop = Math.max(0, top - ch / 2 + h / 2);
+  function applyShape(i0) {  // 只给长度：当前 40px、其余 12px；颜色由 CSS 的 .on 决定，悬停态交给 :hover
+    var bars = topicRail.querySelectorAll(".t-a");
+    for (var i = 0; i < bars.length; i++) {
+      bars[i].classList.toggle("on", i === i0);
+      bars[i].style.setProperty("--len", (i === i0 ? 40 : 12) + "px");
     }
   }
-  function panelShow() {
-    var p = topicRail.querySelector(".t-panel");
-    if (!p) { return; }
-    clearTimeout(railHideT);
-    if (p.classList.contains("show")) { return; }
-    p.classList.add("show");
-    var r = p.querySelector(".t-row.on") || p.querySelector(".t-row");
-    if (r) { centerRow(r); }
+
+  var scrollTimer = 0, animating = false, anchorDi = -1, anchorTop = -1;
+  function smoothTo(top, done) {  // 自实现缓动滚动：不依赖原生 smooth（在 -webkit-overflow-scrolling 下会静默失效），用定时器驱动更稳
+    var max = Math.max(0, messagesEl.scrollHeight - messagesEl.clientHeight);
+    var target = Math.max(0, Math.min(max, top));
+    var start = messagesEl.scrollTop;
+    var delta = target - start;
+    clearInterval(scrollTimer);
+    scrollTimer = 0;
+    if (Math.abs(delta) < 2) { messagesEl.scrollTop = target; animating = false; if (done) { done(); } return; }
+    var dur = Math.min(520, Math.max(160, Math.abs(delta) * 0.5));
+    var t0 = performance.now();
+    animating = true;
+    scrollTimer = setInterval(function () {
+      var p = Math.min(1, (performance.now() - t0) / dur);
+      var e = p < 0.5 ? 2 * p * p : 1 - Math.pow(-2 * p + 2, 2) / 2;  // easeInOutQuad
+      messagesEl.scrollTop = start + delta * e;
+      if (p >= 1) {
+        clearInterval(scrollTimer); scrollTimer = 0; animating = false;
+        if (done) { done(); }
+      }
+    }, 16);
   }
-  function panelHide() {
-    var p = topicRail.querySelector(".t-panel");
-    if (p) { p.classList.remove("show"); }
-    var rows = topicRail.querySelectorAll(".t-row.peek");
-    for (var i = 0; i < rows.length; i++) { rows[i].classList.remove("peek"); }
-  }
-  function panelHideLater() {
-    var p = topicRail.querySelector(".t-panel");
-    if (!p || !p.classList.contains("show")) { return; }
-    clearTimeout(railHideT);
-    railHideT = setTimeout(panelHide, 260);
-  }
+  function releaseAnchor() { clearInterval(scrollTimer); scrollTimer = 0; animating = false; anchorDi = -1; suppressMarkUntil = 0; }
+  messagesEl.addEventListener("wheel", releaseAnchor, { passive: true });
+  messagesEl.addEventListener("touchstart", releaseAnchor, { passive: true });
 
   function jumpTo(di) {
     var el = list.querySelector('.msg.user[data-idx="' + di + '"]');
     if (!el) { return; }
-    suppressMarkUntil = Date.now() + 900;  // 平滑滚动途中不沿途点亮
+    var top = Math.max(0, posInMsgs(el) - 40);
+    anchorDi = di; anchorTop = top;   // 落点锚定：高亮停在被点的那一问，用户一滚就交还位置联动
     setActive(di);
-    messagesEl.scrollTo({ top: Math.max(0, posInMsgs(el) - 40), behavior: "smooth" });
+    smoothTo(top, function () {  // 动画收尾再确认一次，防止最后一帧的 scroll 事件把高亮带跑
+      if (anchorDi === di) { setActive(di); suppressMarkUntil = Date.now() + 250; }
+    });
     el.classList.add("rail-hit");
     setTimeout(function () { el.classList.remove("rail-hit"); }, 1100);
-    panelHide();
   }
 
-  topicRail.addEventListener("mouseover", function (e) {
-    var bar = upTo(e.target, "t-a");
-    if (bar) { peekBar(bar.getAttribute("data-ti")); panelShow(); return; }
-    if (upTo(e.target, "t-panel")) { panelShow(); }
-  });
-  messagesEl.addEventListener("mousemove", function (e) {  // 右缘整列都是触发区：不必精确停在 5px 短条上
-    if (!railBox || !barGeom.length) { return; }
-    if (e.clientY < railBox.top - 6 || e.clientY > railBox.bottom + 6) { return; }
-    if (e.clientX < railBox.left - 10) { panelHideLater(); return; }
-    var best = null, bestD = 1e9;
-    for (var i = 0; i < barGeom.length; i++) {
-      var d = Math.abs(barGeom[i].cy - e.clientY);
-      if (d < bestD) { bestD = d; best = barGeom[i]; }
-    }
-    if (best) { peekBar(best.di); panelShow(); }
-  });
-  topicRail.addEventListener("mouseout", function (e) {
-    var to = e.relatedTarget;
-    if (to && topicRail.contains(to)) { return; }
-    panelHideLater();
-  });
-  topicRail.addEventListener("focusin", function (e) {
-    if (upTo(e.target, "t-a")) { panelShow(); }
-  });
-  topicRail.addEventListener("focusout", function (e) {
-    var to = e.relatedTarget;
-    if (to && topicRail.contains(to)) { return; }
-    panelHideLater();
-  });
-  document.addEventListener("keydown", function (e) {  // 面板打开时鼠标未聚焦也能 Esc 收起
-    if (e.key === "Escape") { panelHide(); }
-  });
   topicRail.addEventListener("click", function (e) {
-    var it = upTo(e.target, "t-a") || upTo(e.target, "t-row");
+    var it = upTo(e.target, "t-a");
     if (it) { jumpTo(parseInt(it.getAttribute("data-ti"), 10)); }
   });
   topicRail.addEventListener("keydown", function (e) {
-    if (e.key === "Escape") {
-      panelHide();
-      if (document.activeElement && upTo(document.activeElement, "t-a")) { document.activeElement.blur(); }
-      return;
-    }
     var bar = upTo(e.target, "t-a");
     if (!bar || (e.key !== "ArrowUp" && e.key !== "ArrowDown")) { return; }
     var bars = topicRail.querySelectorAll(".t-a");
@@ -1917,12 +1854,18 @@ header{border-bottom:1px solid var(--line);background:#fff;flex:none}
   }
   if (jumpLatest) {
     jumpLatest.addEventListener("click", function () {
-      suppressMarkUntil = Date.now() + 500;
-      messagesEl.scrollTo({ top: messagesEl.scrollHeight, behavior: "smooth" });
+      anchorDi = -1;
+      suppressMarkUntil = Date.now() + 600;
+      smoothTo(messagesEl.scrollHeight);
       syncJumpLatest();
     });
   }
   messagesEl.addEventListener("scroll", function () {
+    if (animating) { syncJumpLatest(); return; }   // 动画途中不重算
+    if (anchorDi >= 0) {
+      if (Math.abs(messagesEl.scrollTop - anchorTop) > 12) { anchorDi = -1; }  // 用户把位置移开了
+      else { syncJumpLatest(); return; }            // 仍停在落点：保持点击的那一问高亮
+    }
     if (Date.now() >= suppressMarkUntil && topicRail.children.length) { markActiveTopic(); }
     syncJumpLatest();
   }, { passive: true });

@@ -16,7 +16,7 @@ a:hover{text-decoration:underline;text-underline-offset:3px;color:var(--brand-in
 header{border-bottom:1px solid var(--line);background:#fff}
 .nav{display:flex;align-items:center;justify-content:space-between;height:56px}
 .logo{font-weight:700;font-size:18px;color:var(--ink)}
-.logo .dot{color:var(--brand)}
+.logo:hover{text-decoration:none;color:var(--ink)}
 .nav a.link{color:var(--sub);font-size:14px;min-height:44px;display:inline-flex;align-items:center;padding:0 4px}
 .nav-links{display:flex;gap:2px}
 .hero{padding:56px 0 0;text-align:center}
@@ -59,11 +59,6 @@ header{border-bottom:1px solid var(--line);background:#fff}
   .mq-item{margin-right:0}
   .mq-dupe{display:none}
 }
-.cta{margin:48px 0 0;text-align:center}
-.cta a{display:inline-flex;align-items:center;justify-content:center;min-height:46px;min-width:200px;background:var(--card);color:var(--brand-ink);font-size:15px;font-weight:600;border:1px solid var(--brand);border-radius:10px;padding:0 26px}
-.cta a:hover{background:#fff;box-shadow:0 2px 8px rgba(26,86,219,.14)}
-.cta a:active{opacity:.85}
-.cta .hint{margin-top:10px;font-size:13px;color:var(--sub)}
 footer{margin-top:48px;border-top:1px solid var(--line);background:#fff;padding:28px 0;font-size:13px;color:var(--sub)}
 footer p{margin-bottom:6px}
 @media (max-width:600px){
@@ -75,7 +70,6 @@ footer p{margin-bottom:6px}
   .sec{padding:32px 0 0}
   .sec h2{margin-bottom:12px}
   .hero-cta a{min-width:0;width:100%;max-width:360px}
-  .cta{margin:32px 0 0}
   footer{margin-top:32px}
   .wrap{padding:0 16px}
 }
@@ -137,10 +131,12 @@ footer p{margin-bottom:6px}
 <body>
 <header>
   <div class="wrap nav">
-    <div class="logo">TY2026-031 职途罗盘<span class="dot">·</span></div>
+    <a class="logo" href="index.html">TY2026-031 职途罗盘</a>
     <div class="nav-links">
-      <a class="link" href="?tour=1">了解本站</a>
+      <!-- 首页的开始动作由首屏 CTA 承担，导航不再重复「开始对话」 -->
       <a class="link" href="about.html">数据与边界</a>
+      <a class="link" href="preview.html">数据样例</a>
+      <a class="link" href="?tour=1">新手引导</a>
     </div>
   </div>
 </header>
@@ -182,17 +178,13 @@ footer p{margin-bottom:6px}
     </div>
   </section>
 
-  <section class="cta">
-    <a href="chat.html">开始对话</a>
-    <p class="hint">免登录 · 每一步都可以跳过 · 结论带数据出处</p>
-  </section>
 </main>
 
 <footer>
   <div class="wrap">
-    <p><strong>数据来源与边界</strong>：专业课程来自学校教务处与本科招生网专业介绍页（2026-11 采集）；岗位数据为公开招聘信息快照（2026-11，仅校招与实习，不含社招），技能出现率按每方向去重后全部任职要求全量统计；兴趣题库为 36 题结构化问答。所有结论仅为方向参考，非心理测评，不承诺就业结果。</p>
+    <p><strong>数据来源</strong>：专业课程取自学校教务处与本科招生网，岗位数据为公开招聘信息快照（2026-11，仅校招与实习）。完整口径与已知边界见 <a href="about.html">数据与边界</a>，实物节选见 <a href="preview.html">数据样例</a>。</p>
+    <p><strong>使用边界</strong>：方向参考，非心理测评，不承诺就业结果。</p>
     <p><strong>匿名声明</strong>：本作品按大赛要求匿名提交，页面与数据不含任何个人身份信息。</p>
-    <p><a href="about.html">查看完整的数据说明与已知边界 →</a> · <a href="preview.html">数据样例</a> · <a href="?tour=1">再看一遍新手引导</a></p>
   </div>
 </footer>
 
@@ -234,13 +226,13 @@ footer p{margin-bottom:6px}
           <svg viewBox="0 0 640 260" role="img" aria-label="三个数据源汇入匹配引擎，输出带出处的结论">
             <rect x="40" y="34" width="176" height="52" rx="10" fill="none" stroke="var(--brand)" stroke-width="2"></rect>
             <text x="128" y="56" text-anchor="middle" font-size="13" font-weight="700" fill="var(--sub)">岗位需求库</text>
-            <text x="128" y="75" text-anchor="middle" font-size="11" fill="var(--sub)">11.7 万条校招/实习 JD</text>
+            <text x="128" y="75" text-anchor="middle" font-size="11" fill="var(--sub)">校招/实习 JD 快照</text>
             <rect x="40" y="104" width="176" height="52" rx="10" fill="none" stroke="var(--brand)" stroke-width="2" opacity=".75"></rect>
             <text x="128" y="126" text-anchor="middle" font-size="13" font-weight="700" fill="var(--sub)">专业能力库</text>
-            <text x="128" y="145" text-anchor="middle" font-size="11" fill="var(--sub)">89 个专业课程映射</text>
+            <text x="128" y="145" text-anchor="middle" font-size="11" fill="var(--sub)">专业课程映射</text>
             <rect x="40" y="174" width="176" height="52" rx="10" fill="none" stroke="var(--brand)" stroke-width="2" opacity=".5"></rect>
             <text x="128" y="196" text-anchor="middle" font-size="13" font-weight="700" fill="var(--sub)">兴趣题库</text>
-            <text x="128" y="215" text-anchor="middle" font-size="11" fill="var(--sub)">36 题结构化问答</text>
+            <text x="128" y="215" text-anchor="middle" font-size="11" fill="var(--sub)">结构化兴趣问答</text>
             <path d="M216 60 C 250 80, 260 105, 272 118" fill="none" stroke="var(--sub)" stroke-width="2" stroke-dasharray="1 7" stroke-linecap="round"></path>
             <path d="M216 130 L 272 130" fill="none" stroke="var(--sub)" stroke-width="2" stroke-dasharray="1 7" stroke-linecap="round"></path>
             <path d="M216 200 C 250 180, 260 155, 272 142" fill="none" stroke="var(--sub)" stroke-width="2" stroke-dasharray="1 7" stroke-linecap="round"></path>
@@ -257,8 +249,8 @@ footer p{margin-bottom:6px}
         <div class="tour-copy">
           <h3 class="tour-title">数据从哪来，为什么可信</h3>
           <div class="tour-list">
-            <div class="tour-item"><b>11.7 万条真实 JD</b><span>2026-11 校招/实习公开招聘信息快照，不含社招</span></div>
-            <div class="tour-item"><b>89 个专业课程库</b><span>来自学校教务处与本科招生网专业介绍页（2026-11 采集）</span></div>
+            <div class="tour-item"><b>真实招聘快照</b><span>2026-11 采集的校招/实习 JD，不含社招</span></div>
+            <div class="tour-item"><b>学校官网课程</b><span>来自教务处与本科招生网专业介绍页</span></div>
             <div class="tour-item"><b>每条结论带出处</b><span>数字全部可查证；完整边界写在「数据与边界」页</span></div>
           </div>
           <p class="tour-body">不承诺就业结果，但每一条都查得到出处。</p>
@@ -321,30 +313,10 @@ footer p{margin-bottom:6px}
     </div>
   </div>
 </div>
+<script src="assets/samples.js"></script>
 <script>
 (function () {
-  var MQ = [
-    "我是软件工程大二，不知道以后能做什么",
-    "我会剪视频、写文案，一定要做本专业的工作吗",
-    "我想做产品经理，现在应该准备什么",
-    "我什么都不知道，你帮我看看也行",
-    "我是学会计的，不想做会计还能干嘛",
-    "我平时喜欢研究数据，适合什么方向",
-    "我大一，有点迷茫，不知道该从哪入手",
-    "我是学视觉传达的，想找对口工作",
-    "我做销售实习过，还有什么方向适合我",
-    "我大三了，现在准备找工作还来得及吗",
-    "我是学机械的，想看看除了进厂还能做什么",
-    "我对编程感兴趣，但还没学过，能做什么",
-    "我学的汉语言文学，不想当老师可以做什么",
-    "我平时喜欢跟人打交道，适合做什么工作",
-    "我是学电子商务的，该关注哪些岗位",
-    "我想做运营，需要会什么技能",
-    "我学的土木工程，毕业想去大城市工作",
-    "我是学人力资源的，能去哪些行业",
-    "我想做前端开发，需要学什么",
-    "我平时喜欢整理和规划，适合什么方向"
-  ];
+  var MQ = window.COMPASS_SAMPLES || [];
   var trackIds = ["mq-track-1", "mq-track-2", "mq-track-3"];
   // v1.19：三行用互斥子集（round-robin 分配），三行之间零重复
   function rowTexts(rowIndex) {
@@ -381,17 +353,13 @@ footer p{margin-bottom:6px}
 </script>
 
 <script>
-/* ===== 全屏引导层 v1.20（需求文档 v3）· v1.36 触发策略改主动入口：取消首访自动弹，仅 ?tour=1（header「了解本站」/ footer 重看链接）显式触发 ===== */
+/* ===== 全屏引导层 v1.20（需求文档 v3）· v1.36 触发策略改主动入口：取消首访自动弹，仅 ?tour=1（导航「新手引导」）显式触发 ===== */
 (function () {
   var KEY = "compass_tour_done";
   var qs = new URLSearchParams(location.search);
 
-  if (qs.get("notour") === "1") {                 // 旧参数兼容：写入记忆即退出（v1.35 起无自动弹，此参数仅保留兼容）
-    try { localStorage.setItem(KEY, "1"); } catch (e) {}
-    return;
-  }
-  var force = qs.get("tour") === "1";              // v1.36：仅显式触发（了解本站按钮 / 页脚重看入口）
-  if (!force) return;                               // 管理员拍板：不默认强制弹窗，引导改为主动入口，点一下才了解
+  var force = qs.get("tour") === "1";              // 仅显式触发（导航「新手引导」）
+  if (!force) return;
 
   var root = document.getElementById("tour");
   if (!root) return;

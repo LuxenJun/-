@@ -13,8 +13,9 @@ a{color:var(--brand);text-decoration:none}
 .wrap{max-width:860px;margin:0 auto;padding:0 20px}
 header{border-bottom:1px solid var(--line);background:#fff}
 .nav{display:flex;align-items:center;justify-content:space-between;height:56px}
-.logo{font-weight:700;font-size:18px}
-.logo .dot{color:var(--brand)}
+.logo{font-weight:700;font-size:18px;color:var(--ink)}
+.logo:hover{text-decoration:none;color:var(--ink)}
+.nav-links{display:flex;gap:2px}
 .nav a.link{color:var(--sub);font-size:14px;min-height:44px;display:inline-flex;align-items:center;padding:0 4px}
 h1{font-size:clamp(21px,3.6vw,27px);margin:36px 0 6px}
 .lead{color:var(--sub);font-size:14.5px;margin-bottom:22px}
@@ -33,8 +34,6 @@ td b{font-variant-numeric:tabular-nums;color:var(--brand-ink)}
 blockquote{border-left:3px solid var(--line);padding:6px 14px;margin:8px 0;color:var(--sub);font-size:13.5px;background:#fbfcfe;border-radius:0 8px 8px 0}
 blockquote p{margin:4px 0}
 .meta{font-size:12.5px;color:var(--sub);margin-top:4px}
-.cta{margin:32px 0 10px;text-align:center}
-.cta a{display:inline-flex;align-items:center;justify-content:center;min-height:48px;min-width:190px;background:var(--brand);color:#fff;font-size:15.5px;font-weight:600;border-radius:10px}
 footer{margin-top:40px;border-top:1px solid var(--line);background:#fff;padding:22px 0;font-size:13px;color:var(--sub)}
 @media (max-width:600px){
   body{font-size:14px}
@@ -63,26 +62,19 @@ details.pv>summary .cnt{color:var(--sub);font-size:12.5px;font-weight:400}
 <body>
 <header>
   <div class="wrap nav">
-    <a class="logo" href="index.html">TY2026-031 职途罗盘<span class="dot">·</span></a>
-    <a class="link" href="about.html">数据与边界</a>
+    <a class="logo" href="index.html">TY2026-031 职途罗盘</a>
+    <div class="nav-links">
+      <a class="link" href="chat.html">开始对话</a>
+      <a class="link" href="about.html">数据与边界</a>
+      <a class="link" href="preview.html" aria-current="page">数据样例</a>
+      <a class="link" href="index.html?tour=1">新手引导</a>
+    </div>
   </div>
 </header>
 
 <main class="wrap">
   <h1>数据样例</h1>
-  <p class="lead">以下是三库的实物节选——你看到的每一条，都原样存在于知识库文件中。完整口径与边界说明见「数据与边界」页。</p>
-
-  <h2>总量口径（全部样例的背景）</h2>
-  <section>
-    <table>
-      <tr><th>口径</th><th>数值</th></tr>
-      <tr><td>校招 + 实习 JD 总量</td><td><b>117,568</b> 条</td></tr>
-      <tr><td>可做技能统计（有有效任职要求正文）</td><td><b>113,333</b> 条（96.3%）</td></tr>
-      <tr><td>已归入方向、进推荐池</td><td><b>101,347</b> 条（86.2%）</td></tr>
-      <tr><td>无方向信息，不进推荐池</td><td><b>16,221</b> 条（13.8%）</td></tr>
-    </table>
-    <span class="src">出处：<b>kb_upload/00_使用说明.md · 第五节</b></span>
-  </section>
+  <p class="lead">以下是三库的实物节选——你看到的每一条，都原样存在于知识库文件中。完整口径与边界说明见 <a href="about.html">数据与边界</a>。</p>
 
   <h2>库1 · 专业能力库样例</h2>
   <section>
@@ -155,13 +147,11 @@ details.pv>summary .cnt{color:var(--sub);font-size:12.5px;font-weight:400}
     <p>包含三库全部文件：库1（89 个专业分片）、库2（41 个分片文件 + 方向分布 + 技能词频）、库3（36 题题库 + 簇方向映射），以及根目录 <code>00_使用说明.md</code> 与 <code>README.md</code>。</p>
     <span class="src">数据快照：<b>2026-11</b> · 去敏后的公开招聘信息与专业公开信息</span>
   </section>
-
-  <div class="cta"><a href="chat.html">开始对话</a></div>
 </main>
 
 <footer>
   <div class="wrap">
-    <p>TY2026-031 职途罗盘 · 数据样例为知识库实物节选，口径唯一来源为 kb_upload/00_使用说明.md；本作品按大赛要求匿名提交。</p>
+    <p>TY2026-031 职途罗盘 · 本页为知识库实物节选，完整口径与边界见 <a href="about.html">数据与边界</a>；本作品按大赛要求匿名提交。</p>
   </div>
 </footer>
 <script>
