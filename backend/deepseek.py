@@ -9,7 +9,7 @@ import os
 
 import httpx
 
-from kb import TOOLS, dispatch_tool
+from kb import TOOLS, direction_evidence, dispatch_tool
 
 API_URL = "https://api.deepseek.com/chat/completions"
 MODEL = "deepseek-chat"
@@ -137,7 +137,7 @@ def _sse_stream_call(messages: list, tools=None):
 
 
 def run_turn(system: str, history: list, user_text: str, injected_note: str = None,
-             mode: str = None):
+             mode: str = None, evidence: dict = None):
     """v1.6 统一工具循环生成器：yield ("delta"|"tool"|"hitl", payload)；return (全文, tools_used)。
 
     - mode="stream"：DeepSeek 流式，delta 逐块；工具执行前 yield ("tool", {tool, arg})；
@@ -214,6 +214,12 @@ def run_turn(system: str, history: list, user_text: str, injected_note: str = No
             yield ("tool", {"tool": fn["name"], "arg": str(arg_shown)})
             tools_used.append(fn["name"])
             result, hitl = dispatch_tool(fn["name"], arg)
+            if evidence is not None and fn["name"] == "read_direction":
+                refs = direction_evidence(result)
+                evidence.update(refs)
+                if refs:
+                    result += "\n\n可展示的统计引用（仅可独立成行使用下列标记，服务端会替换）：\n"
+                    result += "\n".join(f"【招聘统计:{key}】" for key in refs)
             if hitl:
                 yield ("hitl", hitl)
             messages.append({"role": "tool", "tool_call_id": c["id"], "content": result})
@@ -242,7 +248,8 @@ def complete_marker(system: str, history: list, user_text: str, injected_note: s
         messages.append({"role": "assistant", "content": draft})
     messages.append({"role": "user", "content": (
         "上面这段回复末尾漏了状态标记行。请只输出这一行，不要输出其他任何内容，格式："
-        "【已纳入】专业=<专业名或null>；兴趣=正向:<内容>/负向:<内容>或null；目标=<目标职业或null>；测评=<未做/已做，结果摘要>"
+        "【已纳入】专业=<专业名或null>；兴趣=正向:<内容>/负向:<内容>或null；目标=<目标职业或null>；测评=<未做/已做，结果摘要>。"
+        "按系统规则处理学生明确撤回：对应字段写 clear，只撤部分则写剩余的有效内容；不要用 null 表示撤回。"
     )})
     data = _post(messages, tools=None)
     return (data["choices"][0]["message"].get("content") or "").strip()

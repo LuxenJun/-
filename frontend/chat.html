@@ -130,6 +130,32 @@ header{border-bottom:1px solid var(--line);background:#fff;flex:none}
 .actbtn svg{width:16px;height:16px}
 .ac-lbl{position:absolute;top:calc(100% + 6px);left:50%;transform:translateX(-50%);white-space:nowrap;font-size:11px;line-height:1.4;color:#2a7a2a;font-weight:600;opacity:0;transition:opacity .15s ease;pointer-events:none}
 .actbtn.ok .ac-lbl{opacity:1}
+/* v1.47 对话反馈（业界二段式：一级轻量文字钮 → 负反馈原位展开类别面板，非模态。
+   对标实测：微软 Copilot 点踩后弹反馈面板追问「哪里出了问题」、Gemini Code Assist 类别化反馈表单、
+   秘塔回答底部弱灰操作行；UXBench 研究：光点踩仅占 0.16%，负反馈必须类别化可定位。
+   一级文案按消息类型分两套（管理员拍板「描述场景准确就用哪个」）：普通回答=有帮助/不准确/数据不匹配；
+   推荐结果=有帮助/方向不适合/技能判断不准/出处不支持结论。 */
+.fb-sep{flex:none;width:1px;height:16px;margin:6px 4px 0;background:var(--line)}
+.fb-btn{height:28px;padding:0 9px;border:none;border-radius:8px;background:transparent;color:var(--sub);display:inline-flex;align-items:center;font-size:12px;cursor:pointer;font-family:inherit;transition:background-color .15s ease,color .15s ease}
+.fb-btn:hover{background:var(--bg);color:var(--ink)}
+.fb-btn:focus-visible{outline:2px solid var(--brand);outline-offset:1px}
+.fb-btn.on{color:var(--brand-ink);font-weight:600;background:#eaf0fe}
+.fb-panel{display:none;margin-top:6px;padding:10px 12px 11px;border:1px solid var(--line);border-radius:10px;background:var(--bg);max-width:620px}
+.fb-panel.show{display:block}
+.fb-q{font-size:12.5px;font-weight:600;color:var(--ink);margin:0 0 8px}
+.fb-chips{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 8px}
+.fb-chip{height:26px;padding:0 11px;border:1px solid var(--line);border-radius:999px;background:#fff;color:var(--sub);font-size:12px;cursor:pointer;font-family:inherit;display:inline-flex;align-items:center;transition:border-color .12s,color .12s,background-color .12s}
+.fb-chip:hover{border-color:var(--brand);color:var(--brand-ink)}
+.fb-chip.on{border-color:var(--brand);background:#eaf0fe;color:var(--brand-ink);font-weight:600}
+.fb-ta{display:block;width:100%;min-height:52px;max-height:150px;border:1px solid var(--line);border-radius:8px;background:#fff;padding:7px 10px;font-size:12.5px;font-family:inherit;color:var(--ink);resize:vertical;box-sizing:border-box}
+.fb-ta:focus{outline:none;border-color:var(--brand)}
+.fb-ta::placeholder{color:#9aa5b5}
+.fb-row{display:flex;align-items:center;gap:8px;margin-top:8px;flex-wrap:wrap}
+.fb-send{min-height:28px;padding:0 14px;border:none;border-radius:8px;background:var(--brand);color:#fff;font-size:12.5px;font-weight:600;cursor:pointer;font-family:inherit}
+.fb-send:disabled{background:#a8bce8;cursor:default}
+.fb-skip{min-height:28px;padding:0 10px;border:none;background:none;color:var(--sub);font-size:12px;cursor:pointer;font-family:inherit}
+.fb-skip:hover{color:var(--ink)}
+.fb-note{flex:1;min-width:180px;font-size:11px;color:var(--sub);line-height:1.5}
 /* v1.25 F1 附件按钮（Trae 形态：输入框内左下角圆形 +） */
 #attach{width:32px;height:32px;padding:0 0 1px;border-radius:50%;border:1.5px solid var(--line);background:#fff;color:var(--sub);font-size:19px;font-weight:400;line-height:1;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;font-family:inherit;transition:border-color .15s,color .15s}
 #attach:hover{border-color:var(--brand);color:var(--brand)}
@@ -418,6 +444,146 @@ header{border-bottom:1px solid var(--line);background:#fff;flex:none}
     return bubble;
   }
 
+  /* v1.47 对话反馈：两级文案 + 点负面原位展开类别面板 + POST /api/feedback（upsert，可撤回）。
+     一级/二级类别键与后端 FeedbackRequest 的 rating/reasons 枚举一一对应。
+     二级类别按一级选项分组（管理员拍板 2026-12-19：「不准确」与「数据不匹配」的追问类别必须区分——前者追问哪方面错，后者追问哪类数据对不上）。
+     推荐组三个负面共用同组补充选项（三定位类别互为补充，预选中所点项）；推荐组不含「没理解我的问题」（管理员拍板）；好评一键提交、负反馈二段式（业界共识，UXBench 点踩 0.16% 佐证）。 */
+  var FB_PRESETS = {
+    normal: {  // 普通回答（本轮未读方向分片、未发选择卡）
+      first: [["helpful", "有帮助"], ["inaccurate", "不准确"], ["data_mismatch", "数据不匹配"]],
+      reasons: {
+        inaccurate: [["misunderstand", "没理解我的问题"], ["fact_wrong", "判断与事实不符"], ["unusable", "建议不可行"], ["other", "其他"]],
+        data_mismatch: [["situation_gap", "与我的实际情况不符"], ["number_doubt", "数据口径或数字可疑"], ["outdated", "信息过时"], ["other", "其他"]]
+      }
+    },
+    rec: {     // 推荐结果（本轮 read_direction 或方向选择卡）
+      first: [["helpful", "有帮助"], ["direction_mismatch", "方向不适合"], ["skill_misjudge", "技能判断不准"], ["evidence_gap", "出处不支持结论"]],
+      reasons: {
+        direction_mismatch: [["direction_mismatch", "方向不适合"], ["skill_misjudge", "技能判断不准"], ["evidence_gap", "出处不支持结论"], ["other", "其他"]],
+        skill_misjudge: [["direction_mismatch", "方向不适合"], ["skill_misjudge", "技能判断不准"], ["evidence_gap", "出处不支持结论"], ["other", "其他"]],
+        evidence_gap: [["direction_mismatch", "方向不适合"], ["skill_misjudge", "技能判断不准"], ["evidence_gap", "出处不支持结论"], ["other", "其他"]]
+      }
+    }
+  };
+
+  function addFeedbackBtns(host, round, fbInfo) {
+    // host=AI 消息节点（.msg.ai）；round=本轮用户消息索引（反馈 upsert 键）；fbInfo={isRec, directions}
+    if (!host || host.querySelector(".fb-btn") || round == null || round < 0) return;
+    var preset = FB_PRESETS[(fbInfo && fbInfo.isRec) ? "rec" : "normal"];
+    var ctx = { is_rec: !!(fbInfo && fbInfo.isRec), directions: (fbInfo && fbInfo.directions) || [] };
+
+    function submit(rating, reasons, comment, onOk, onFail) {
+      fetch("/api/feedback", {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ session_id: sid(), round: round, rating: rating,
+                               reasons: reasons || [], comment: comment || "", context: ctx })
+      }).then(function (r) { return r.json(); })
+        .then(function (j) { if (j && j.ok) { onOk(); } else { onFail(); } })
+        .catch(onFail);
+    }
+
+    var bar = host.querySelector(".actbar");
+    if (!bar) { bar = document.createElement("div"); bar.className = "actbar"; host.appendChild(bar); }
+    var sep = document.createElement("span");
+    sep.className = "fb-sep";
+    bar.appendChild(sep);
+
+    var state = { rating: null };   // 已提交的一级 rating；null=未反馈（同钮再点=撤回）
+    var buttons = {};
+    preset.first.forEach(function (it) {
+      var b = document.createElement("button");
+      b.type = "button";
+      b.className = "fb-btn";
+      b.textContent = it[1];
+      b.addEventListener("click", function () { onFirst(it[0]); });
+      bar.appendChild(b);
+      buttons[it[0]] = b;
+    });
+
+    function paint(active) {
+      Object.keys(buttons).forEach(function (k) { buttons[k].classList.toggle("on", k === active); });
+    }
+
+    var panel = null;   // 展开面板（原位、非模态；提交/撤回/切换时收起）
+    function closePanel() { if (panel) { panel.remove(); panel = null; } }
+
+    function submitAll(rating, reasons, comment) {
+      submit(rating, reasons, comment, function () {
+        state.rating = rating; paint(rating); closePanel();
+        showToast("已记录，感谢反馈");
+      }, function () { showToast("反馈提交失败，请稍后再试", 3000); });
+    }
+
+    function openPanel(rating) {
+      if (panel) { closePanel(); return; }   // 再点同一负面钮=收起面板
+      var firstLabel = "";
+      preset.first.forEach(function (it) { if (it[0] === rating) { firstLabel = it[1]; } });
+      panel = document.createElement("div");
+      panel.className = "fb-panel show";
+      var q = document.createElement("p");
+      q.className = "fb-q";
+      q.textContent = "「" + firstLabel + "」——具体是哪类问题？可多选";
+      panel.appendChild(q);
+      var chips = document.createElement("div");
+      chips.className = "fb-chips";
+      var sel = {};
+      preset.reasons[rating].forEach(function (it) {  // v1.47 修订：二级类别按一级选项分组（不准确/数据不匹配 追问不同类别）
+        var c = document.createElement("button");
+        c.type = "button";
+        c.className = "fb-chip" + (it[0] === rating ? " on" : "");   // 推荐组：一级类别与面板类别同名 → 预选中所点项
+        c.textContent = it[1];
+        if (it[0] === rating) { sel[it[0]] = true; }
+        c.addEventListener("click", function () {
+          if (sel[it[0]]) { delete sel[it[0]]; c.classList.remove("on"); }
+          else { sel[it[0]] = true; c.classList.add("on"); }
+        });
+        chips.appendChild(c);
+      });
+      panel.appendChild(chips);
+      var ta = document.createElement("textarea");
+      ta.className = "fb-ta";
+      ta.maxLength = 500;
+      ta.placeholder = "补充说明（可选，最多 500 字）";
+      panel.appendChild(ta);
+      var row = document.createElement("div");
+      row.className = "fb-row";
+      var send = document.createElement("button");
+      send.type = "button"; send.className = "fb-send"; send.textContent = "提交反馈";
+      var skip = document.createElement("button");
+      skip.type = "button"; skip.className = "fb-skip"; skip.textContent = "仅记录一级，直接提交";
+      var note = document.createElement("span");
+      note.className = "fb-note";
+      note.textContent = "反馈将保存到服务器，用于改进推荐质量。";
+      row.appendChild(send); row.appendChild(skip); row.appendChild(note);
+      panel.appendChild(row);
+      host.appendChild(panel);   // 面板挂 actbar 之后（消息容器内、原位展开）
+      send.addEventListener("click", function () {
+        var reasons = Object.keys(sel);
+        if (!reasons.length) { showToast("请先勾选一个类别，或选「直接提交」", 2500); return; }
+        submitAll(rating, reasons, ta.value);
+      });
+      skip.addEventListener("click", function () { submitAll(rating, [], ta.value); });
+    }
+
+    function onFirst(rating) {
+      if (state.rating === rating) {   // 已反馈态：同钮再点=撤回（后端 rating=none 删除该条）
+        submit("none", [], "", function () {
+          state.rating = null; paint(null); closePanel();
+          showToast("已撤回反馈");
+        }, function () { showToast("反馈撤回失败，请稍后再试", 3000); });
+        return;
+      }
+      if (rating === "helpful") {      // 好评：一键提交，不打断
+        submit("helpful", [], "", function () {
+          state.rating = "helpful"; paint("helpful"); closePanel();
+          showToast("已记录，感谢反馈");
+        }, function () { showToast("反馈提交失败，请稍后再试", 3000); });
+        return;
+      }
+      openPanel(rating);               // 负面：原位展开类别面板
+    }
+  }
+
   function buildMsgNode(role, text, att) {  // 构建单条消息 DOM（气泡 + 富文本 + 附件卡），不挂回退按钮
     var div = document.createElement("div");
     div.className = "msg " + role;
@@ -440,8 +606,8 @@ header{border-bottom:1px solid var(--line);background:#fff;flex:none}
 
   function toolSourceNote(tool, arg) {  // 与实时 finishToolCard 同口径的数据来源标注
     if (tool === "read_major") return "数据来源：专业能力库（89 个专业）";
-    if (tool === "read_direction") return "数据来源：岗位需求库 · " + arg + " 方向分片（校招/实习招聘快照 2026-11）";
-    if (tool === "search_direction") return "数据来源：岗位需求库 · 方向分布统计（全库 117,568 条）";
+    if (tool === "read_direction") return "数据来源：岗位需求库 · " + arg + " 方向分片（校招/实习招聘快照 2026-12-19）";
+    if (tool === "search_direction") return "数据来源：岗位需求库 · 方向分布统计（全库 121,898 条）";
     return "";
   }
 
@@ -491,14 +657,27 @@ header{border-bottom:1px solid var(--line);background:#fff;flex:none}
   }
 
   function replayArchive(sess, target, opts) {  // opts.rewindable=true 时用户消息挂回退按钮并推进 userCount（仅页内主流程用）
+    var recFlag = false, recDirs = [];  // v1.47：回放轮从〔工具〕read_direction／〔选择卡〕占位还原推荐标记与方向名
     (sess && sess.msgs || []).forEach(function (m) {
-      if (m && m.ph) { target.appendChild(buildEventNode(m.t)); return; }
+      if (m && m.ph) {
+        var t = String(m.t || "");
+        if (t.indexOf("〔工具〕read_direction") === 0) {
+          recFlag = true;
+          var p1 = t.indexOf("（"), p2 = t.lastIndexOf("）");
+          if (p1 >= 0 && p2 > p1) { recDirs.push(t.slice(p1 + 1, p2)); }
+        } else if (t.indexOf("〔选择卡〕") === 0) { recFlag = true; }
+        target.appendChild(buildEventNode(t)); return;
+      }
       var role = (m && m.r === "u") ? "user" : "ai";
       var node = buildMsgNode(role, (m && m.t) || "", (m && m.att) || undefined);
       if (opts && opts.rewindable && role === "user") {
         var idx = userCount++;
         node.setAttribute("data-idx", String(idx));
         appendRewind(node, idx);
+      }
+      if (opts && opts.rewindable && role === "ai") {  // v1.47：主流程回放（刷新自动回放/续聊切换）的 AI 消息同样挂反馈条；历史面板查看（非 rewindable）不挂
+        addFeedbackBtns(node, userCount - 1, { isRec: recFlag, directions: recDirs });
+        recFlag = false; recDirs = [];  // 本轮标记随该 AI 消息消费
       }
       target.appendChild(node);
     });
@@ -587,8 +766,8 @@ header{border-bottom:1px solid var(--line);background:#fff;flex:none}
       var src = "";
       var t = toolCardMeta.tool, a = toolCardMeta.arg;
       if (t === "read_major") src = "数据来源：专业能力库（89 个专业）";
-      else if (t === "read_direction") src = "数据来源：岗位需求库 · " + a + " 方向分片（校招/实习招聘快照 2026-11）";
-      else if (t === "search_direction") src = "数据来源：岗位需求库 · 方向分布统计（全库 117,568 条）";
+      else if (t === "read_direction") src = "数据来源：岗位需求库 · " + a + " 方向分片（校招/实习招聘快照 2026-12-19）";
+      else if (t === "search_direction") src = "数据来源：岗位需求库 · 方向分布统计（全库 121,898 条）";
       if (src) {
         var body = toolCard.querySelector(".tc-body");
         var srcEl = document.createElement("div");
@@ -1003,6 +1182,9 @@ header{border-bottom:1px solid var(--line);background:#fff;flex:none}
 
     var buf = "";
     var evLog = [];  // v1.23 F2：本轮工具/卡片事件占位记录（入本地档案用）
+    var fbRound = userCount - 1;   // v1.47：本轮反馈键（sendText 里 addMsg("user") 已推进 userCount）
+    var fbIsRec = false;            // v1.47：本轮 read_direction 工具或方向选择卡 → 推荐类文案
+    var fbDirections = [];          // v1.47：本轮查询过的方向名/选择卡候选（自动附带定位上下文）
     var done = false;
     var stopped = false;
     var aborter = new AbortController();
@@ -1028,8 +1210,9 @@ header{border-bottom:1px solid var(--line);background:#fff;flex:none}
       if (buf) {
         var shown = cutAtMarker(buf);
         bubble.classList.add("rich");
-        bubble.innerHTML = md(shown) + '<p style="color:#5b6472;font-size:12.5px;margin-top:6px">（已停止）</p>';
-        addCopyBtn(bubble, shown);  // v1.37：停止轮半截内容同样可复制（源文）
+            bubble.innerHTML = md(shown) + '<p style="color:#5b6472;font-size:12.5px;margin-top:6px">（已停止）</p>';
+            addCopyBtn(bubble, shown);  // v1.37：停止轮半截内容同样可复制（源文）
+            addFeedbackBtns(row, fbRound, { isRec: fbIsRec, directions: fbDirections });  // v1.47：停止轮也可反馈（半截内容同样可评）
       } else { row.remove(); }
       currentAbort = null;
       setBusy(false);
@@ -1084,10 +1267,18 @@ header{border-bottom:1px solid var(--line);background:#fff;flex:none}
           autoScroll();  // v1.17：上翻回看时不被拽回底部
         } else if (ev === "tool") {
           evLog.push("〔工具〕" + (obj.tool || "") + (obj.arg ? "（" + obj.arg + "）" : ""));
+          if (obj.tool === "read_direction") {  // v1.47：方向分片查询 → 推荐类消息
+            fbIsRec = true;
+            if (obj.arg) { fbDirections.push(String(obj.arg)); }
+          }
           showToolCard(obj.tool || "read", obj.arg || obj.tool || "");
         } else if (ev === "hitl") {
           if (obj.kind === "quiz") { evLog.push("〔系统〕第 " + (obj.round_no || "?") + " 组测评题卡（共 6 题）"); showQuizCard(obj); }
-          else { evLog.push("〔选择卡〕" + (obj.question || "")); showHitlCard(obj); }
+          else {
+            evLog.push("〔选择卡〕" + (obj.question || "")); showHitlCard(obj);
+            fbIsRec = true;  // v1.47：方向/专业候选卡 → 推荐过程
+            (obj.options || []).forEach(function (o) { if (o && o.key) { fbDirections.push(String(o.key)); } });
+          }
         } else if (ev === "done") {
           done = true;
           recordLocal(sid(), dispText || text, evLog, cutAtMarker(buf), "done", atts);  // v1.26：完整轮入档（显示文本+附件）
@@ -1102,6 +1293,8 @@ header{border-bottom:1px solid var(--line);background:#fff;flex:none}
             bubble.classList.add("rich");
             bubble.innerHTML = md(shown);
             addCopyBtn(bubble, shown);  // v1.37：答完挂操作条（复制源文）
+            var fbRec = fbIsRec || ((obj.tools_used || []).indexOf("read_direction") >= 0);  // v1.47：done 的 tools_used 为权威判定，tool 事件收集为兜底
+            addFeedbackBtns(row, fbRound, { isRec: fbRec, directions: fbDirections });
           }
           scheduleTopics();  // v1.32：本轮完 → 锚点长度随内容量更新
           refreshState();
@@ -1185,7 +1378,7 @@ header{border-bottom:1px solid var(--line);background:#fff;flex:none}
     "",
     "我能帮你回答三个问题：",
     "1. **我学的东西能做什么** —— 把你的专业课程翻译成能力证据；",
-    "2. **市场上哪些方向适合我** —— 用 10.1 万条已归类的校招/实习 JD 的真实要求做匹配；",
+    "2. **市场上哪些方向适合我** —— 用 10.5 万条已归类的校招/实习 JD 的真实要求做匹配；",
     "3. **我还差什么** —— 逐条算出「已具备 / 部分具备 / 缺失」的技能差距，给出学习路径。",
     "",
     "你可以直接这样开口（点一句就开始）："
@@ -1620,7 +1813,7 @@ header{border-bottom:1px solid var(--line);background:#fff;flex:none}
     fetch("/api/session/" + encodeURIComponent(s)).then(function (r) {
       return r.ok ? r.json() : null;
     }).then(function (d) {
-      if (d) { enterSession(s, "已回到该会话，接着聊"); return; }
+      if (d) { enterSession(s); return; }  // v1.47 微调：正常切换回放即达，删冗余 toast「已回到该会话，接着聊」（管理员指令）
       var msgs = [];
       (sess.msgs || []).forEach(function (m) {
         if (m && !m.ph && m.t) {  // 占位事件（工具/卡片）不入模型历史
@@ -1634,7 +1827,7 @@ header{border-bottom:1px solid var(--line);background:#fff;flex:none}
         body: JSON.stringify({ session_id: s, messages: msgs })
       }).then(function (r2) { return r2.json(); }).then(function (d2) {
         if (d2 && d2.ok) { enterSession(s, "这段对话之前不在服务器上，已自动恢复上下文，接着聊"); }
-        else if (d2 && d2.error === "exists") { enterSession(s, "已回到该会话，接着聊"); }
+        else if (d2 && d2.error === "exists") { enterSession(s); }  // v1.47 微调：同上，删冗余 toast
         else { showToast("恢复失败，请稍后再试", 4000); }
       }).catch(function () { showToast("网络异常，恢复失败，请重试", 4000); });
     }).catch(function () { showToast("网络异常，请重试", 4000); });

@@ -92,14 +92,32 @@ _load()
 assert len(MAJORS) == 89, f"专业索引应为 89 行，实际 {len(MAJORS)}"
 assert len(DIRECTIONS) == 48, f"方向分布应为 48 行（47 方向 + 未分类），实际 {len(DIRECTIONS)}"
 
-NO_SHARD = [d for d in DIRECTIONS if not d.is_uncategorized and not os.path.exists(d.shard_path)]
-assert len(NO_SHARD) == 7, f"无分片方向应为 7 个，实际 {len(NO_SHARD)}：{[d.key for d in NO_SHARD]}"
+NO_SHARD = []
+_missing_shards = []
+for d in DIRECTIONS:
+    if os.path.isfile(d.shard_path):
+        continue
+    if d.is_uncategorized or d.jd_count >= 200:  # 按分布表的原始 JD 数量核对成片规则
+        _missing_shards.append(f"{d.key}（{os.path.basename(d.shard_path)}）")
+    else:
+        NO_SHARD.append(d)
+if _missing_shards:
+    raise RuntimeError(f"知识库缺少应有分片：{'、'.join(_missing_shards)}")
 
 
 def _read(path: str) -> str:
     with open(path, encoding="utf-8") as f:
         return f.read()
 
+
+def _snapshot_date() -> str:
+    """从库2使用说明读取招聘快照日期，避免证据出处与当前资料脱节。"""
+    usage = _read(os.path.join(KB_ROOT, "kb2_岗位需求库", "00_使用说明.md"))
+    match = re.search(r"截至\s+(\d{4}-\d{2}-\d{2})\s+的[^\n]*?招聘快照", usage)
+    return match.group(1) if match else "未标注日期"
+
+
+KB2_SNAPSHOT_DATE = _snapshot_date()
 
 # ---------- read_major（spec §4.2）----------
 
@@ -199,6 +217,55 @@ def _shard_text(d: _Direction, raw: str, aligned: bool) -> str:
     return body
 
 
+def unsupported_job_stat(user_text: str) -> bool:
+    """已知未覆盖的剪辑实习子集；不把方向词频当作岗位子集统计。"""
+    return bool(re.search(r'剪辑.{0,6}实习|实习.{0,6}剪辑', user_text)
+                and re.search(r'比例|占比|百分|多少|几成|出现率', user_text)
+                and re.search(r'剪映|要求|岗位|子集', user_text))
+
+
+def direction_evidence(result: str) -> dict:
+    """从本轮实际读到的方向正文生成可引用的数据；不接受候选或未分类。"""
+    lines = result.splitlines()
+    if lines and lines[0].startswith('{"aligned_from":'):
+        lines = lines[1:]
+    if not lines or not lines[0].startswith('# '):
+        return {}
+    header = '\n'.join(lines[:10])
+    gate = re.search(r'^- 所属门类：(.+)$', header, re.M)
+    name = re.search(r'^- 岗位方向：(.+)$', header, re.M)
+    if not gate or not name:
+        return {}
+    key = f'{gate[1]}/{name[1]}'
+    direction = _DIRECTION_BY_NORMKEY.get(_norm(key))
+    if not direction or direction.is_uncategorized:
+        return {}
+    source = f'来源：招聘快照 {KB2_SNAPSHOT_DATE} · {key} · {os.path.basename(direction.shard_path)}'
+    refs = {}
+    total = re.search(r'^- 校招/实习 JD 总量：(\d+) 条（全库占比 ([\d.]+%)）', header, re.M)
+    if total:
+        refs['总量'] = f'校招/实习岗位共 {int(total[1]):,} 条，占全库 {total[2]}。'
+    degree_base = re.search(r'学历分布口径：基于去重后全部 (\d+) 条', header)
+    section = ''
+    for line in lines:
+        if line.startswith('## '):
+            section = line[3:].strip()
+        if section == '学历要求分布' and degree_base:
+            degree = re.fullmatch(r'- ([^：]+)：(\d+) 条（([\d.]+%)）', line)
+            if degree:
+                refs[f'学历:{degree[1]}'] = (
+                    f'学历要求为「{degree[1]}」的有 {degree[2]}/{degree_base[1]} 条（{degree[3]}）；'
+                    '分母为该方向去重后的全部岗位。')
+        elif section == '高频技能要求' and line.startswith('**'):
+            for item in line.partition('**：')[2].split('、'):
+                skill = re.fullmatch(r'(.+?)（(\d+)/(\d+)，([\d.]+%)）', item.strip())
+                if skill:
+                    refs[f'技能:{skill[1]}'] = (
+                        f'「{skill[1]}」出现于 {skill[2]}/{skill[3]} 条（{skill[4]}）；'
+                        '分母为该方向去重后的达标正文（任职要求优先、岗位描述兜底），不是某个细分岗位的比例。')
+    return {f'{key}|{label}': f'- **{key}**：{fact}（{source}）' for label, fact in refs.items()}
+
+
 def read_direction(direction_key: str) -> str:
     raw = str(direction_key).strip()
     q = _norm(raw)
@@ -243,7 +310,7 @@ TOOLS = [
     {"type": "function", "function": {
         "name": "read_direction",
         "description": "查询某岗位方向的 JD 量级、学历门槛、高频技能与任职要求原文。"
-                       "47 个方向以系统提示词中的方向分布为准（40 个有独立分片 + 7 个仅统计无分片）。",
+                       "方向是否有独立分片以当前知识库的方向分布和分片完整性检查为准；无分片方向只返回样本偏薄提示。",
         "parameters": {"type": "object", "properties": {
             "direction_key": {"type": "string", "description": "方向键，格式为 门类/方向，例如 技术/算法、工程制造/工艺/设备"}},
             "required": ["direction_key"]}}},

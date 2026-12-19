@@ -29,7 +29,9 @@ def _clean_interest(s: str) -> str:
 def _set_interest(state: dict, side: str, raw: str):
     """空值（空串/null/无/未做）不入库，保留旧值。"""
     val = _clean_interest(raw)
-    if val not in _INTEREST_EMPTY:
+    if val == "clear":
+        state["interest"][side] = None
+    elif val not in _INTEREST_EMPTY:
         state["interest"][side] = val
 
 
@@ -92,9 +94,11 @@ def view_state(session_id: str):
         return st
 
 
-def append_round(session: dict, user_text: str, reply_text: str):
+def append_round(session: dict, user_text: str, reply_text: str, state_before=None, withdrawn_before=None):
     """追加一问一答并维持 24 轮滑动窗口；v1.8：发出前存 state 快照（回退用）。"""
-    session["snapshots"].append(copy.deepcopy(session["state"]))
+    snapshot = copy.deepcopy(session["state"] if state_before is None else state_before)
+    snapshot['_withdrawn'] = copy.deepcopy(session.get('_withdrawn', {}) if withdrawn_before is None else withdrawn_before)
+    session["snapshots"].append(snapshot)
     session["history"].append({"role": "user", "content": user_text})
     session["history"].append({"role": "assistant", "content": reply_text})
     while len(session["history"]) > MAX_ROUNDS * 2:
@@ -115,6 +119,7 @@ def rewind(session: dict, to_index: int):
     session["history"] = session["history"][:to_index * 2]
     if to_index < len(session["snapshots"]):
         session["state"] = copy.deepcopy(session["snapshots"][to_index])
+        session['_withdrawn'] = session['state'].pop('_withdrawn', {})
     session["snapshots"] = session["snapshots"][:to_index]
     session["quiz"] = {"active": False, "rounds": {}}
     session["no_tool_streak"] = 0
@@ -123,7 +128,72 @@ def rewind(session: dict, to_index: int):
     return user_text
 
 
-def parse_marker_into(session: dict, reply: str):
+def _profile_values(state):
+    return {'major': state['major'], 'target': state['target'], **state['interest']}
+
+
+def _contains_fact(text, fact):
+    normalize = lambda value: re.sub(r'[\W_]+', '', value).casefold()
+    needle = normalize(fact)
+    return bool(needle) and needle in normalize(text)
+
+
+def model_history(session):
+    """保留历史结构，但遮蔽已撤回事实，避免整轮比较结论一起丢失。
+
+    撤回某个兴趣或经历后，原轮次中可能还包含有价值的比较维度、市场依据和
+    待验证项。整轮删除会让下一轮误以为从未分析过；只遮蔽具体事实，模型仍能
+    看到上下文，同时由提示词要求它对依赖已撤回事实的结论重新计算。
+    """
+    facts = sorted(
+        {str(fact).strip() for values in session.get('_withdrawn', {}).values() for fact in values
+         if str(fact).strip()},
+        key=len,
+        reverse=True,
+    )
+    if not facts:
+        return list(session['history'])
+
+    def redact(value):
+        result = str(value)
+        for fact in facts:
+            result = result.replace(fact, '【已撤回信息】')
+        return result
+
+    return [dict(msg, content=redact(msg.get('content', ''))) for msg in session['history']]
+
+
+def mentions_withdrawn(session, text):
+    return any(_contains_fact(text, fact) for values in session.get('_withdrawn', {}).values() for fact in values)
+
+
+def restore_requested(text):
+    return bool(re.search(r'(?:重新|恢复|再次)(?:纳入|参考|使用)', text)
+                and not re.search(r'不要|不用|别再|不再|撤回|清空|删除', text))
+
+
+def explicit_profile_marker(session, text):
+    """仅处理明确的撤回/恢复措辞；不从模型正文推断用户决定。"""
+    values = _profile_values(session['state'])
+    labels = {'major': '专业', 'target': '目标', 'positive': '兴趣正向', 'negative': '兴趣负向'}
+    fields = []
+    for field, old in values.items():
+        if restore_requested(text):
+            items = [fact for fact in session.get('_withdrawn', {}).get(field, [])
+                     if _contains_fact(text, fact)]
+            if items:
+                fields.append(f'{labels[field]}=' + '、'.join(dict.fromkeys(([old] if old else []) + items)))
+        elif old and re.search(r'不要再参考|别再参考|不再纳入|不要纳入|撤回|去掉|清空', text):
+            clauses = re.split(r'[，。；,;\n]', text)
+            active = [c for c in clauses if re.search(r'不要再参考|别再参考|不再纳入|不要纳入|撤回|去掉|清空', c)]
+            parts = re.split(r'[、，,；;]', old)
+            remaining = [part for part in parts if not any(_contains_fact(c, part) for c in active)]
+            if len(remaining) != len(parts):
+                fields.append(f'{labels[field]}=' + ('、'.join(remaining) or 'clear'))
+    return '【已纳入】' + '；'.join(fields) if fields else ''
+
+
+def parse_marker_into(session: dict, reply: str, user_text=''):
     """解析模型回复末尾【已纳入】标记行并写入 session['state']；返回剥离后的正文。
 
     解析失败时 State 保持原值不动（前端将隐藏状态条，不显示旧值——由 /api/session
@@ -155,6 +225,7 @@ def parse_marker_into(session: dict, reply: str):
         del new_lines[idx]
     body = "\n".join(new_lines).rstrip()  # 剥离标记，其余保留；末尾多余空行去掉
     state = session["state"]
+    before = _profile_values(state)
     ok = True  # 标记行存在即合规（寒暄轮全 null 也为合法标记，state 不变）
     for pair in payload.split("；"):
         if "=" not in pair:
@@ -165,10 +236,12 @@ def parse_marker_into(session: dict, reply: str):
             continue
         ok = True
         if k == "专业":
-            state["major"] = v
+            state["major"] = None if v == "clear" else v
         elif k.startswith("兴趣"):
             v = v.replace("／", "/")  # 全角斜杠归一（管理员指令）
-            if "负" in k:
+            if k == "兴趣" and v == "clear":
+                state["interest"].update(positive=None, negative=None)
+            elif "负" in k:
                 _set_interest(state, "negative", v)
             elif "/负向" in v:
                 pos_raw, _, neg_raw = v.partition("/负向")
@@ -177,14 +250,33 @@ def parse_marker_into(session: dict, reply: str):
             else:
                 _set_interest(state, "positive", v)
         elif k == "目标":
-            state["target"] = v
+            state["target"] = None if v == "clear" else v
         elif k == "测评":
-            if (session.get("quiz") or {}).get("active"):
+            if v == "clear" or (session.get("quiz") or {}).get("active"):
                 continue  # v1.34：测评进行中——assessment 由状态机托管，模型标记「测评=已做…」不得覆盖（防已做污染把状态锁死）
             prev = state.get("assessment") or {}
             if prev.get("done") and prev.get("answered"):
                 continue  # 后端已结算：保留 answered 与规范 types，不被模型标记覆盖
             state["assessment"] = {"done": True, "answered": prev.get("answered", 0), "types": v}
+    withdrawn = session.setdefault('_withdrawn', {})
+    def store(field, value):
+        owner = state['interest'] if field in ('positive', 'negative') else state
+        owner[field] = value
+    for field, current in _profile_values(state).items():
+        old = before[field]
+        blocked = withdrawn.setdefault(field, [])
+        if current and any(_contains_fact(current, fact) for fact in blocked):
+            # 重新纳入必须来自本轮明确恢复，而不是模型复述历史。
+            restore = restore_requested(user_text)
+            if not restore or not all(_contains_fact(user_text, fact) for fact in blocked if _contains_fact(current, fact)):
+                store(field, old)
+                continue
+            blocked[:] = [fact for fact in blocked if not _contains_fact(current, fact)]
+        if old and old != current and (current is None or re.search(r'不要|不用|别再|不再|撤回|清空|删除|去掉', user_text)):
+            for fact in re.split(r'[、，,；;]', old):
+                fact = fact.strip()
+                if fact and not _contains_fact(current or '', fact) and fact not in blocked:
+                    blocked.append(fact)
     session["marker_ok"] = ok
     return body, ok
 

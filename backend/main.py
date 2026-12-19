@@ -5,9 +5,11 @@
 调试接口：POST /api/tool —— 直接调用工具层，供 curl 验证（不依赖 DeepSeek 调用）。
 启动行为：startup 时校验 DEEPSEEK_API_KEY，缺失即报错退出（fail fast，无兜底）。
 """
+import copy
 import json
 import logging
 import os
+import re
 
 from fastapi import FastAPI, HTTPException
 from fastapi.responses import StreamingResponse
@@ -16,7 +18,7 @@ from pydantic import BaseModel
 import deepseek
 import prompt
 import session
-from kb import KB_ROOT, DIRECTIONS, MAJORS, dispatch_tool
+from kb import KB_ROOT, DIRECTIONS, MAJORS, dispatch_tool, unsupported_job_stat
 
 log = logging.getLogger("compass")
 logging.basicConfig(level=logging.INFO)
@@ -74,9 +76,79 @@ def _format_reminder(st: dict) -> str:
         f"【本轮格式提醒】当前已纳入：专业={st.get('major') or 'null'}；"
         f"兴趣=正向:{interest.get('positive') or 'null'}/负向:{interest.get('negative') or 'null'}；"
         f"目标={st.get('target') or 'null'}；测评={assessment}。\n"
-        "本轮回复最后一行必须重新完整输出【已纳入】行，未变化项照抄，未知项写 null。"
+        "本轮回复最后一行必须重新完整输出【已纳入】行，未变化项写 null，明确撤回写 clear。"
         "若本轮调用 ask_user 或 quiz_group 发出卡片，卡片前正文的最后一行也必须输出【已纳入】行。"
     )
+
+
+_JOB_REF = re.compile(r'(?:[-*]\s+)?【招聘统计:([^】\n]+)】')
+_UNVERIFIED_JOB_TEXT = re.compile(
+    r'[%％]|\d[\d,.]*\s*/\s*\d|\d[\d,.]*\s*(?:[万千百]\s*)?(?:条|份|个)?\s*(?:岗位|职位|样本|JD)'
+    r'|(?:岗位|职位|样本|JD|招聘|校招|实习岗).{0,20}(?:\d[\d,.]*|[一二两三四五六七八九十百千万]+)\s*(?:条|份|万|千)'
+    r'|\d{3,}\s*(?:条|份)|\d[\d,.]*\s*[万千]\s*(?:条|份)'
+    r'|(?:百分之|占比|出现率|同比|环比|增速|增长最快|成(?:的|为)(?:岗位|样本))'
+    r'|(?:查到|查了|查过|检索了|读了|看了|核实了|已查证).{0,24}(?:招聘|岗位|数据|原文|分片|样本|要求)'
+    r'|(?:招聘|岗位|数据|原文|分片|样本|要求).{0,24}(?:查到|查了|查过|已查证)'
+    r'|(?:这|两|都|已)查到了|查证结果|市场数据显示')
+_UNVERIFIED_MARKET_NOTE = '（此处未展示未经核对的招聘统计或查证结论。）'
+_MARKET_CONTEXT = re.compile(r'招聘|岗位|职位|样本|JD|学历|本科|硕士|出现率|占比|技能词|市场', re.I)
+_MARKET_GENERALIZATION = re.compile(r'[几数十百千万]+万级.{0,8}(?:招聘|岗位)|(?:岗位|实习|招聘).{0,12}(?:标配|核实到)|(?:招聘|岗位).{0,14}核实到')
+
+
+def _render_answer_line(line: str, evidence: dict) -> str:
+    """模型可选引用，只有后端能输出通过核对的岗位统计。"""
+    raw = line.strip()
+    if raw.startswith('【已纳入】'):
+        return ''
+    ref = _JOB_REF.fullmatch(raw)
+    if ref:
+        return evidence.get(ref[1], _UNVERIFIED_MARKET_NOTE)
+    if ('【招聘统计' in raw or _MARKET_GENERALIZATION.search(raw)
+            or (_MARKET_CONTEXT.search(raw) and _UNVERIFIED_JOB_TEXT.search(raw))
+            or re.match(r'^\s*\|.*\d\s*[%％]', raw)):
+        return _UNVERIFIED_MARKET_NOTE
+    return line
+
+
+def _default_short_exercise(user_text: str) -> dict:
+    """模型未按三字段输出时的保底练习；只给单一任务，并尊重明显的时长限制。"""
+    text = user_text.lower()
+    minutes = None
+    match = re.search(r'(\d+)\s*(?:分钟|分)', user_text)
+    if match:
+        minutes = int(match[1])
+    else:
+        match = re.search(r'(\d+(?:\.\d+)?|一|两|二|三|四|五|六)\s*小时', user_text)
+        if match:
+            hours = {'一': 1, '两': 2, '二': 2, '三': 3, '四': 4, '五': 5, '六': 6}.get(match[1])
+            minutes = int((hours if hours is not None else float(match[1])) * 60)
+
+    if 'prd' in text:
+        duration = f'{minutes} 分钟内' if minutes else '一次练习内'
+        return {'任务': f'{duration}为一个熟悉功能写一页 PRD，只保留一个核心场景。',
+                '产出': '一页文档：目标用户、用户问题、一个核心流程和一个验收条件。',
+                '验收': '逐项检查四部分是否都能用一句话说明，且核心流程没有超出一个场景。'}
+    if any(word in text for word in ('数据分析', 'excel', 'sql', '数据')):
+        duration = f'{minutes} 分钟内' if minutes else '用一次短练习'
+        return {'任务': f'{duration}用一份公开 CSV 或现有表格做一次透视汇总，只回答一个业务问题。',
+                '产出': '一张汇总表和两条结论；每条结论都注明对应的表格字段或数字。',
+                '验收': '别人能根据你的汇总表复算两条结论，且你能说清使用的筛选和分组条件。'}
+    if '前端' in text or 'html' in text or 'css' in text:
+        return {'任务': '用现有 HTML/CSS 做一个单页信息区块，只完成一个交互或展示目标。',
+                '产出': '一个可打开的 HTML 文件，包含页面结构、样式和一条使用说明。',
+                '验收': '页面能在浏览器打开，目标内容可见，且你能说明每段代码对应的作用。'}
+    return {'任务': '选一个与你目标方向相关的真实小问题，用已有的免费工具完成一次最小练习。',
+            '产出': '一份可查看的结果和两条基于结果写出的结论。',
+            '验收': '结果可以被重新打开或复核，两条结论都能指向具体产出内容。'}
+
+def _profile_removals(before: dict, after: dict) -> str:
+    """仅确认真正由有值变为空的资料，不把用户请求当成已完成。"""
+    fields = [('专业', before['major'], after['major']),
+              ('目标职业', before['target'], after['target'])]
+    for side, label in [('positive', '正向兴趣'), ('negative', '负向兴趣')]:
+        fields.append((label, before['interest'][side], after['interest'][side]))
+    cleared = '、'.join(label for label, previous, current in fields if previous and current is None)
+    return f'\n本次已停止纳入：{cleared}。历史对话原文未删除。\n' if cleared else ''
 
 
 @app.post("/api/chat")
@@ -114,7 +186,18 @@ def chat(req: ChatRequest):
 
 
 def _model_stream_response(req: ChatRequest, sess: dict, extra_note):
-    system = prompt.build_system(sess)
+    working = dict(sess, state=copy.deepcopy(sess['state']),
+                   _withdrawn=copy.deepcopy(sess.get('_withdrawn', {})))
+    explicit = session.explicit_profile_marker(working, req.message)
+    if explicit:
+        session.parse_marker_into(working, explicit, req.message)
+    system = prompt.build_system(working)
+    history = session.model_history(working)
+    text_only = req.message.split('【附件：', 1)[0]
+    scoped_stat = unsupported_job_stat(text_only)
+    one_exercise = bool(re.search(r'只(?:要|给|说|提供).{0,8}(?:一个|一项|第一个).{0,8}练习', text_only, re.I))
+    one_question = bool(re.search(r'只(?:要|问|给).{0,8}(?:一个|一条).{0,8}问题', text_only))
+    confirm_only = bool(re.search(r'只(?:要)?确认|仅确认', text_only))
 
     # 格式提醒 + 上轮候选清单（hitl 编号映射）+ v1.13 测评结算注入 拼接
     parts = []
@@ -137,25 +220,73 @@ def _model_stream_response(req: ChatRequest, sess: dict, extra_note):
             lines.append(f"{i}. {name}{extra}")
         lines.append("学生可能点选编号选项（消息形如「我选择：2 <名称>」），也可能跳过（「跳过这个选择」）或自定义回答，按消息内容理解并继续流程。")
         parts.append("\n".join(lines))
-    parts.append(_format_reminder(sess["state"]))
+    parts.append(_format_reminder(working["state"]))
     injected_note = "\n\n".join(parts)
 
     def sse(event: str, data: dict) -> str:
         return f"event: {event}\ndata: {json.dumps(data, ensure_ascii=False)}\n\n"
 
     def stream():
-        gen = deepseek.run_turn(system, sess["history"], req.message,
-                                 injected_note=injected_note)
+        evidence = {}
+        state_before = copy.deepcopy(sess['state'])
+        withdrawn_before = copy.deepcopy(sess.get('_withdrawn', {}))
+        gen = deepseek.run_turn(system, history, req.message,
+                                 injected_note=injected_note, evidence=evidence)
         reply = ""
+        pending = ""
+        shown = []
         tools_used = []
+        short_fields = {}
+        questions = []
+
+        def emit(line):
+            if session.mentions_withdrawn(working, line):
+                return ''
+            if scoped_stat or confirm_only:
+                return ''
+            text = _render_answer_line(line, evidence)
+            if one_exercise:
+                item = re.fullmatch(r'\s*(?:[-*]\s*)?(任务|产出|验收)[：:]\s*(.{1,160})', text)
+                if item:
+                    short_fields.setdefault(item[1], item[2])
+                return ''
+            if one_question:
+                question = re.fullmatch(r'[^。！？!?\n]+[？?]', text.strip())
+                if question and not questions:
+                    questions.append(question[0])
+                return ''
+            if text and text.strip() == _UNVERIFIED_MARKET_NOTE and shown and shown[-1].strip() == text.strip():
+                return ''
+            if text or not line.strip():
+                shown.append(text + '\n')
+                return sse('delta', {'text': shown[-1]})
+            return ''
+
         try:
             while True:
                 ev, payload = next(gen)
                 if ev == "delta":
                     reply += payload
-                    yield sse("delta", {"text": payload})  # 事件 data 统一为对象
+                    pending += payload
+                    lines = pending.split('\n')
+                    pending = lines.pop()
+                    for line in lines:
+                        frame = emit(line)
+                        if frame:
+                            yield frame
                 else:
+                    if pending:
+                        frame = emit(pending)
+                        pending = ''
+                        if frame:
+                            yield frame
                     if ev == "hitl":
+                        if scoped_stat or confirm_only or one_exercise or one_question:
+                            if one_question and not questions and payload.get('kind') == 'question':
+                                question = re.fullmatch(r'[^。！？!?\n]+[？?]', str(payload.get('question') or '').strip())
+                                if question and not session.mentions_withdrawn(working, question[0]):
+                                    questions.append(question[0])
+                            continue
                         if payload.get("kind") == "quiz":
                             # v1.13：题目后端权威化（忽略模型传的 items），并激活状态机
                             payload["items"] = quiz_round_items(max(1, int(payload.get("round_no", 1) or 1)))
@@ -165,6 +296,10 @@ def _model_stream_response(req: ChatRequest, sess: dict, extra_note):
                     yield sse(ev, payload)
         except StopIteration as e:
             reply, tools_used = e.value
+            if pending:
+                frame = emit(pending)
+                if frame:
+                    yield frame
         except deepseek.ChatUnavailable as e:
             log.warning("chat unavailable: %s", e)
             yield sse("error", {"error": "service_unavailable"})
@@ -173,8 +308,7 @@ def _model_stream_response(req: ChatRequest, sess: dict, extra_note):
             # v1.8 停止任务：客户端断开（点停止/关页），半截回复剥离标记后入历史，保证轮次成对
             if reply:
                 try:
-                    body, _ = session.parse_marker_into(sess, reply)
-                    session.append_round(sess, req.message, body or "（已停止）")
+                    session.append_round(sess, req.message, ''.join(shown).strip() or "（已停止）", state_before, withdrawn_before)
                     session.persist_all()  # v1.23 组合2：断开半截轮也要落盘
                 except Exception:
                     pass
@@ -184,18 +318,40 @@ def _model_stream_response(req: ChatRequest, sess: dict, extra_note):
             yield sse("error", {"error": "service_unavailable"})
             return
 
-        body, marker_ok = session.parse_marker_into(sess, reply)
+        sess['state'] = working['state']
+        sess['_withdrawn'] = working['_withdrawn']
+        _, marker_ok = session.parse_marker_into(sess, reply, req.message)
         if not marker_ok:
             # 模型漏写/写错位置时补一次只输出标记的调用，避免状态丢失
             try:
-                mline = deepseek.complete_marker(system, sess["history"], req.message,
+                mline = deepseek.complete_marker(system, history, req.message,
                                                  injected_note, reply)
-                _, marker_ok = session.parse_marker_into(sess, mline)
+                _, marker_ok = session.parse_marker_into(sess, mline, req.message)
             except Exception as e:
                 log.warning("marker complete failed: %s", type(e).__name__)
-        session.append_round(sess, req.message, body)
+        removed = _profile_removals(state_before, sess['state'])
+        short_reply = ''
+        if scoped_stat:
+            short_reply = '当前知识库没有剪辑实习岗位子集的统计，无法给出这个比例；运营·内容方向的数据不能替代。'
+        elif confirm_only:
+            short_reply = '已更新本次参考信息。' if state_before != sess['state'] else '本轮参考信息没有变动。'
+        elif one_exercise:
+            if not all(key in short_fields for key in ('任务', '产出', '验收')):
+                short_fields = _default_short_exercise(text_only)
+            short_reply = '\n'.join(f'{key}：{short_fields[key]}' for key in ('任务', '产出', '验收'))
+        elif one_question:
+            short_reply = questions[0] if questions else '你最想先弄清楚哪一点？'
+        if short_reply:
+            shown.append(short_reply + '\n')
+        if short_reply:
+            yield sse('delta', {'text': short_reply + '\n'})
+        if removed:
+            shown.append(removed)
+        session.append_round(sess, req.message, ''.join(shown).rstrip(), state_before, withdrawn_before)
         session.persist_all()  # v1.23 组合2：每轮收尾落盘（原子写）
 
+        if removed:
+            yield sse('delta', {'text': removed})
         state = session.view_state(req.session_id) or {}
         if not marker_ok:
             state["marker_ok"] = False
@@ -348,6 +504,89 @@ def restore(req: RestoreRequest):
     sess["snapshots"] = [_copy.deepcopy(sess["state"]) for _ in range(len(msgs) // 2)]
     session.persist_all()  # 复活结果立即落盘：重启不丢
     return {"ok": True, "turns": len(msgs) // 2, "state": session.view_state(req.session_id) or {}}
+
+
+# ---------- v1.47 对话反馈（POST /api/feedback；upsert 落盘 data/feedback.json；不开放 GET——学生评论不公开暴露，运营侧直接看文件） ----------
+
+import threading as _fb_threading  # noqa: E402
+import time as _fb_time  # noqa: E402
+
+_FB_RATINGS = {"helpful", "direction_mismatch", "skill_misjudge", "evidence_gap",
+               "inaccurate", "data_mismatch", "none"}  # none=撤回（删除该条）
+_FB_MAX = 5000  # 爆盘保护：先进先出（竞赛量级远达不到，防御性上限）
+_FB_LOCK = _fb_threading.Lock()
+_FB_ITEMS: list = []
+_FB_DATA_DIR = os.environ.get("COMPASS_DATA_DIR") or os.path.join(
+    os.path.dirname(os.path.abspath(__file__)), "data")
+_FB_PATH = os.path.join(_FB_DATA_DIR, "feedback.json")
+
+
+class FeedbackRequest(BaseModel):
+    session_id: str
+    round: int = -1
+    rating: str = ""
+    reasons: list = []
+    comment: str = ""
+    context: dict = {}
+
+
+def _fb_persist(snapshot: list):
+    """原子写（对齐 session.persist_all 模式：先 .tmp 再 os.replace，防写一半留坏文件）。"""
+    os.makedirs(_FB_DATA_DIR, exist_ok=True)
+    tmp = _FB_PATH + ".tmp"
+    with open(tmp, "w", encoding="utf-8") as f:
+        json.dump({"version": 1, "items": snapshot}, f, ensure_ascii=False)
+    os.replace(tmp, _FB_PATH)
+
+
+@app.on_event("startup")
+def _fb_load():
+    """启动读回反馈；坏文件改名 .corrupt-<时间戳> 留证、空启动不挂服务（同 sessions.json 容错口径）。"""
+    if not os.path.exists(_FB_PATH):
+        return
+    try:
+        with open(_FB_PATH, "r", encoding="utf-8") as f:
+            payload = json.load(f)
+        if isinstance(payload, dict) and isinstance(payload.get("items"), list):
+            with _FB_LOCK:
+                _FB_ITEMS[:] = [i for i in payload["items"] if isinstance(i, dict)][-_FB_MAX:]
+    except Exception:
+        backup = _FB_PATH + ".corrupt-" + _fb_time.strftime("%Y%m%d-%H%M%S")
+        try:
+            os.replace(_FB_PATH, backup)
+        except Exception:
+            pass
+
+
+@app.post("/api/feedback")
+def feedback(req: FeedbackRequest):
+    """v1.47：单条回答的反馈。upsert：同 (session_id, round) 后提交覆盖先提交，rating="none" 撤回删除。
+
+    与会话生命周期解耦：rewind 回退删除轮次时反馈记录保留（不级联删，孤儿记录利于统计）。
+    """
+    if not req.session_id or len(req.session_id) > 64 or req.round < 0:
+        return {"ok": False, "error": "bad_request"}
+    if req.rating not in _FB_RATINGS:
+        return {"ok": False, "error": "bad_rating"}
+    reasons = [str(r)[:40] for r in (req.reasons or [])][:6]
+    comment = (req.comment or "")[:500]
+    if len(req.comment or "") > 500:
+        return {"ok": False, "error": "too_long"}
+    ctx_raw = req.context or {}
+    ctx = {"directions": [str(d)[:40] for d in (ctx_raw.get("directions") or [])][:8],
+           "is_rec": bool(ctx_raw.get("is_rec"))}
+    with _FB_LOCK:
+        key = (req.session_id, req.round)
+        keep = [i for i in _FB_ITEMS if (i.get("session_id"), i.get("round")) != key]
+        if req.rating != "none":
+            keep.append({"session_id": req.session_id, "round": req.round, "rating": req.rating,
+                         "reasons": reasons, "comment": comment, "context": ctx,
+                         "created_at": int(_fb_time.time())})
+            keep = keep[-_FB_MAX:]
+        _FB_ITEMS[:] = keep
+        snapshot = list(_FB_ITEMS)
+    _fb_persist(snapshot)
+    return {"ok": True}
 
 
 # ---------- 调试接口（spec §5 v1.4：curl 验证工具层）----------
